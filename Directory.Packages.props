@@ -1,0 +1,6 @@
+<Project>
+  <ItemGroup>
+    <PackageVersion Include="SaxonCS-HE" Version="13.1.0" />
+    <PackageVersion Include="xunit.v3" Version="4.0.4" />
+  </ItemGroup>
+</Project>

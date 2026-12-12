@@ -1,0 +1,14 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InvoiceLint</RootNamespace>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SaxonCS-HE" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\rules\xrechnung-3.0.2-validator-configuration-2026-08-31.zip" LogicalName="InvoiceLint.RulePack.zip" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="InvoiceLint.Core.Tests" />
+  </ItemGroup>
+</Project>

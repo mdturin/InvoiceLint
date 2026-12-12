@@ -1,0 +1,20 @@
+InvoiceLint
+Copyright 2026 Md. Mujahedul Azad
+
+This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+
+It includes third-party material:
+
+* XRechnung validator configuration (rules/xrechnung-3.0.2-validator-configuration-2026-08-31.zip)
+  Copyright Koordinierungsstelle für IT-Standards (KoSIT), licensed under the Apache License, Version 2.0.
+  https://github.com/itplr-kosit/validator-configuration-xrechnung
+
+* XRechnung test suite (tests/corpus/kosit)
+  Copyright Koordinierungsstelle für IT-Standards (KoSIT), licensed under the Apache License, Version 2.0.
+  https://github.com/itplr-kosit/xrechnung-testsuite
+
+It depends on SaxonCS-HE by Saxonica Ltd, licensed under the Mozilla Public License 2.0.
+https://www.saxonica.com/
+
+InvoiceLint is not affiliated with or endorsed by KoSIT. Results mirror the KoSIT XRechnung rules;
+this is not legal advice.
