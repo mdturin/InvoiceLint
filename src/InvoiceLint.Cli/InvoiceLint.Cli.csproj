@@ -4,8 +4,6 @@
     <RootNamespace>InvoiceLint.Cli</RootNamespace>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>invoicelint</ToolCommandName>
-    <PackageId>InvoiceLint.Cli</PackageId>
-    <Version>0.1.0</Version>
     <Description>Validate German e-invoices (XRechnung, UBL and CII) from the command line, with results that mirror the KoSIT validator.</Description>
   </PropertyGroup>
   <ItemGroup>
