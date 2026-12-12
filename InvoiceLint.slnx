@@ -1,4 +1,7 @@
 <Solution>
+  <Folder Name="/bench/">
+    <Project Path="bench/InvoiceLint.Benchmarks/InvoiceLint.Benchmarks.csproj" />
+  </Folder>
   <Folder Name="/src/">
     <Project Path="src/InvoiceLint.Core/InvoiceLint.Core.csproj" />
   </Folder>

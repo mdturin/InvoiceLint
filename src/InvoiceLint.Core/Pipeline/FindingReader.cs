@@ -14,12 +14,10 @@ internal sealed class FindingReader
     private static readonly QName ColumnAttr = new("columnNumber");
     private static readonly QName IdAttr = new("id");
 
-    private readonly Processor _processor;
     private readonly XPathExecutable _messages;
 
     public FindingReader(Processor processor)
     {
-        _processor = processor;
         var compiler = processor.NewXPathCompiler();
         compiler.DeclareNamespace("rep", ReportStep.RepNs);
         _messages = compiler.Compile("//rep:message");
@@ -32,7 +30,7 @@ internal sealed class FindingReader
         return selector.Cast<XdmNode>().Select(m => ToFinding(m, scenario, document)).ToList();
     }
 
-    private Finding ToFinding(XdmNode message, Scenario? scenario, XdmNode? document)
+    private static Finding ToFinding(XdmNode message, Scenario? scenario, XdmNode? document)
     {
         var source = SourceOf(message);
         var code = message.GetAttributeValue(CodeAttr) ?? "UNSPECIFIC";
@@ -69,22 +67,17 @@ internal sealed class FindingReader
         };
     }
 
-    private (int? Line, int? Column) Position(XdmNode message, string? xpath, XdmNode? document)
+    private static (int? Line, int? Column) Position(XdmNode message, string? xpath, XdmNode? document)
     {
         if (int.TryParse(message.GetAttributeValue(LineAttr), out var line))
             return (line, int.TryParse(message.GetAttributeValue(ColumnAttr), out var col) ? col : null);
         if (xpath is null || document is null)
             return (null, null);
-        try
-        {
-            // SVRL locations are absolute paths with namespace-uri() predicates, so no prefixes are needed.
-            if (_processor.NewXPathCompiler().EvaluateSingle(xpath, document) is XdmNode node && node.LineNumber > 0)
-                return (node.LineNumber, node.ColumnNumber > 0 ? node.ColumnNumber : null);
-        }
-        catch (SaxonApiException)
-        {
-            // An unusual location expression only costs the line number.
-        }
-        return (null, null);
+        // Walk the tree instead of compiling an XPath per finding: faster, and it keeps Saxon's
+        // XPath compiler off the hot path (see docs/known-issues.md).
+        var node = SvrlLocation.Resolve(document, xpath);
+        return node is { LineNumber: > 0 }
+            ? (node.LineNumber, node.ColumnNumber > 0 ? node.ColumnNumber : null)
+            : (null, null);
     }
 }
