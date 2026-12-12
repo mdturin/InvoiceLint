@@ -19,6 +19,8 @@ jobs:
       - run: dotnet restore InvoiceLint.slnx
       - run: dotnet build InvoiceLint.slnx -c Release --no-restore
       - run: dotnet test --project tests/InvoiceLint.Core.Tests -c Release --no-build
+      - name: Benchmark smoke run
+        run: dotnet run -c Release --no-build --project bench/InvoiceLint.Benchmarks -- --filter '*' --job Dry
 
   parity:
     name: parity (KoSIT validator 1.6.3)
