@@ -1,3 +1,4 @@
+using InvoiceLint.Hints;
 using InvoiceLint.Rules;
 using Saxon.Api;
 
@@ -52,7 +53,7 @@ internal sealed class FindingReader
             line,
             column,
             source,
-            Hint: null);
+            RuleHints.Default.For(code));
     }
 
     private static FindingSource SourceOf(XdmNode message)
