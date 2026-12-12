@@ -1,3 +1,4 @@
+using System.Collections.Concurrent;
 using InvoiceLint.Rules;
 using Saxon.Api;
 
@@ -11,6 +12,7 @@ internal sealed class ReportStep
 
     private readonly Processor _processor;
     private readonly CompiledRuleCache _cache;
+    private readonly ConcurrentDictionary<string, XPathExecutable> _acceptMatches = new();
 
     public ReportStep(Processor processor, CompiledRuleCache cache)
     {
@@ -37,9 +39,12 @@ internal sealed class ReportStep
     {
         if (scenario is null)
             return false;
-        var compiler = _processor.NewXPathCompiler();
-        compiler.DeclareNamespace("rep", RepNs);
-        var selector = compiler.Compile(scenario.AcceptMatch).Load();
+        var selector = _acceptMatches.GetOrAdd(scenario.AcceptMatch, expression =>
+        {
+            var compiler = _processor.NewXPathCompiler();
+            compiler.DeclareNamespace("rep", RepNs);
+            return compiler.Compile(expression);
+        }).Load();
         selector.ContextItem = report;
         return selector.EffectiveBooleanValue();
     }
