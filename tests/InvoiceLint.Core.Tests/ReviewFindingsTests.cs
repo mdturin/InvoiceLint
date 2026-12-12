@@ -116,5 +116,5 @@ public class ReviewFindingsTests
     }
 
     private static string XRechnungUblSchematron(string root) =>
-        Directory.GetFiles(Path.Combine(root, "resources", "xrechnung"), "*ubl*.xsl", SearchOption.AllDirectories).Single();
+        Directory.GetFiles(Path.Combine(root, "resources", "xrechnung"), "XRechnung-UBL-validation.xsl", SearchOption.AllDirectories).Single();
 }
