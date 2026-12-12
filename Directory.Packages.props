@@ -2,6 +2,7 @@
   <ItemGroup>
     <PackageVersion Include="SaxonCS-HE" Version="13.1.0" />
     <PackageVersion Include="BenchmarkDotNet" Version="0.15.8" />
+    <PackageVersion Include="System.CommandLine" Version="3.0.1" />
     <PackageVersion Include="xunit.v3" Version="4.0.4" />
   </ItemGroup>
 </Project>
