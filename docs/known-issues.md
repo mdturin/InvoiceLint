@@ -24,3 +24,24 @@ crash site off the hot path, and it is faster.
 
 **Still open.** The root cause is unknown. If you see an `AccessViolationException`,
 please open an issue with the stack trace, OS and `dotnet --info`.
+
+## SaxonCS one-time setup is not thread-safe (found and worked around 12 Dec 2026)
+
+**What happened.** CLI tests running in parallel sometimes rejected a valid invoice with
+`NO_SCENARIO`. When several `InvoiceValidator`s are built at the same moment in a fresh process,
+SaxonCS-HE 13.1.0 can compile a scenario's XPath `match` expression wrongly. That validator then
+rejects every invoice of that scenario for as long as it lives.
+
+**What we know.** It is reproducible with SaxonCS alone: 16 new `Processor`s compiling and
+evaluating the same XPath in parallel return a wrong result in about half of all cold processes,
+and only in the first round. After one complete compile and evaluate in the process, 1,920
+further parallel checks were all correct.
+
+**What we changed.** `InvoiceValidator` construction is serialized with a process-wide lock,
+and the first validator in a process evaluates every scenario match once, which completes
+Saxon's setup before any parallel use. The cold-process test
+`ValidatorsBuiltInParallelInAColdProcess_AllAcceptAValidInvoice` failed before the fix and
+passes after it. Validating in parallel, with one shared validator or with many, was never
+affected.
+
+Whether this is related to the access violation above is unknown.

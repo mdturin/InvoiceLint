@@ -8,6 +8,7 @@
   </Folder>
   <Folder Name="/tests/">
     <Project Path="tests/InvoiceLint.Cli.Tests/InvoiceLint.Cli.Tests.csproj" />
+    <Project Path="tests/InvoiceLint.ConcurrencyProbe/InvoiceLint.ConcurrencyProbe.csproj" />
     <Project Path="tests/InvoiceLint.Core.Tests/InvoiceLint.Core.Tests.csproj" />
     <Project Path="tests/InvoiceLint.Parity/InvoiceLint.Parity.csproj" />
   </Folder>

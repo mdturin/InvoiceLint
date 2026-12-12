@@ -20,16 +20,31 @@ public sealed class InvoiceValidator
     private readonly ReportStep _report;
     private readonly FindingReader _findings;
 
+    // SaxonCS's one-time static setup is not thread-safe: processors that compile XPath at the
+    // same moment in a cold process can compile an expression wrongly, for good (a valid invoice
+    // then matches no scenario). So validators are built one at a time, and the first one in the
+    // process evaluates every scenario match once, which completes that setup.
+    private static readonly Lock ConstructionLock = new();
+    private static bool _saxonSetUp;
+
     public InvoiceValidator(InvoiceValidatorOptions? options = null)
     {
         _options = options ?? new InvoiceValidatorOptions();
         _pack = _options.RulePack ?? RulePack.LoadDefault();
-        _catalog = ScenarioCatalog.Load(_pack, _processor);
-        _cache = new CompiledRuleCache(_processor, _pack);
-        _xsd = new XmlSchemaStep(_pack);
-        _schematron = new SchematronStep(_cache);
-        _report = new ReportStep(_processor, _cache);
-        _findings = new FindingReader(_processor);
+        lock (ConstructionLock)
+        {
+            _catalog = ScenarioCatalog.Load(_pack, _processor);
+            _cache = new CompiledRuleCache(_processor, _pack);
+            _xsd = new XmlSchemaStep(_pack);
+            _schematron = new SchematronStep(_cache);
+            _report = new ReportStep(_processor, _cache);
+            _findings = new FindingReader(_processor);
+            if (!_saxonSetUp)
+            {
+                _catalog.Match(_processor.NewDocumentBuilder().Build(new StringReader("<setup/>")));
+                _saxonSetUp = true;
+            }
+        }
     }
 
     /// <summary>Compiles every stylesheet up front, so the first validation is not slow.</summary>

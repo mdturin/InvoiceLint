@@ -21,9 +21,9 @@ public class CliAppTests
     [Fact]
     public async Task Validate_Valid_Exit0AndAccepted()
     {
-        var (exit, output, _) = await Run("validate", Valid);
+        var (exit, output, error) = await Run("validate", Valid);
 
-        Assert.Equal(0, exit);
+        Assert.True(exit == 0, $"exit {exit}\n{output}\n{error}");
         Assert.Contains("ACCEPTED", output);
         Assert.Contains("EN16931 XRechnung (UBL Invoice)", output);
     }

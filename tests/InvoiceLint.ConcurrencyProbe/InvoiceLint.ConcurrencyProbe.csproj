@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Run as a child process by Core.Tests: SaxonCS's one-time static setup can only be raced in a cold process. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\InvoiceLint.Core\InvoiceLint.Core.csproj" />
+  </ItemGroup>
+</Project>
