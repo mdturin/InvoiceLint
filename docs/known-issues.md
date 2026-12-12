@@ -12,8 +12,10 @@ which InvoiceLint then called once per finding to find its line number.
 
 - It did not happen again in 4 more full benchmark runs, or in about 100,000 extra
   validations: 6 parallel processes, with and without forced GCs between runs.
-- SaxonCS-HE 13.1.0 is fully verifiable managed code (no `unsafe`, no P/Invoke), so an
-  access violation points at the runtime (.NET 10.0.12 JIT or GC) rather than at InvoiceLint.
+- `SaxonCS-HE.dll` itself has no `unsafe` code and no P/Invoke. Two of its dependencies that load
+  during validation (`Singulink.Numerics.BigDecimal`, `Singulink.Enums`) are marked unverifiable,
+  so the cause could be in those libraries or in the runtime (.NET 10.0.12 JIT or GC). InvoiceLint
+  itself has no unsafe code.
 - Environment: Windows 11 (container), .NET SDK 10.0.401, runtime 10.0.12, x64.
 
 **What we changed.** Findings no longer compile an XPath per message. `SvrlLocation`

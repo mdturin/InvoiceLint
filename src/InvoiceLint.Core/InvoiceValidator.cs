@@ -59,10 +59,26 @@ public sealed class InvoiceValidator
         if (xml.Length > _options.MaxInputBytes)
             return TooLarge();
 
+        try
+        {
+            return Run(xml);
+        }
+        catch (Exception ex) when (ex is SaxonApiException or RuleProcessingException)
+        {
+            // The rules themselves could not run (for example a rule-pack file is missing), so
+            // there is no KoSIT report. Say why instead of rejecting silently.
+            return Rejected("PROCESSING_ERROR", ex.Message);
+        }
+    }
+
+    private ValidationResult Run(byte[] xml)
+    {
         var doc = XmlInput.Load(xml, _processor);
+        if (doc.TooDeep)
+            return Rejected("INPUT_TOO_DEEP", $"Elements are nested more than {XmlInput.MaxDepth} levels deep.");
         var scenario = doc.Node is null ? null : _catalog.Match(doc.Node);
         if (scenario is null)
-            return Finish(doc, null, CreateReportInputBuilder.Build(_processor, doc, null, null, [], [], null, DateTimeOffset.UtcNow), _catalog.NoScenarioReport);
+            return Finish(doc, null, CreateReportInputBuilder.Build(_processor, doc, null, null, [], [], null, DateTimeOffset.UtcNow), _catalog.NoScenarioReport, null);
 
         var xsdErrors = _xsd.Validate(xml, scenario.Schemas);
         var schematron = new List<(RuleResource, XdmNode)>();
@@ -75,23 +91,26 @@ public sealed class InvoiceValidator
                 foreach (var xsl in scenario.Schematrons)
                     schematron.Add((xsl, _schematron.Run(doc.Node!, xsl)));
             }
-            catch (SaxonApiException ex)
+            catch (Exception ex) when (ex is SaxonApiException or RuleProcessingException)
             {
                 processingError = $"Schematron processing failed: {ex.Message}";
             }
         }
 
         var input = CreateReportInputBuilder.Build(_processor, doc, scenario, xsdErrors, scenario.Schemas, schematron, processingError, DateTimeOffset.UtcNow);
-        return Finish(doc, scenario, input, scenario.Report);
+        return Finish(doc, scenario, input, scenario.Report, processingError);
     }
 
-    private ValidationResult Finish(LoadedDocument doc, Scenario? scenario, XdmNode input, RuleResource reportXsl)
+    private ValidationResult Finish(LoadedDocument doc, Scenario? scenario, XdmNode input, RuleResource reportXsl, string? processingError)
     {
         var report = _report.CreateReport(input, doc.Node, reportXsl);
         var findings = _findings.Read(report, scenario, doc.Node);
         // KoSIT's no-scenario report carries no message for a well-formed document; say why it was rejected.
         if (scenario is null && doc.Node is not null)
             findings = [.. findings, NoScenarioFinding()];
+        // KoSIT puts a processing error only into the report's HTML explanation, never into a message.
+        if (processingError is not null)
+            findings = [.. findings, ProcessingFinding("PROCESSING_ERROR", processingError)];
         return new ValidationResult(
             _report.IsAccepted(report, scenario),
             scenario?.Name,
@@ -112,10 +131,12 @@ public sealed class InvoiceValidator
         FindingSource.Processing,
         null);
 
-    private ValidationResult TooLarge() => new(
-        false,
-        null,
-        [new Finding("INPUT_TOO_LARGE", FindingSeverity.Error, $"Input is larger than the {_options.MaxInputBytes} byte limit.", null, null, null, FindingSource.Processing, null)],
-        "",
-        _pack.Version);
+    private ValidationResult TooLarge() =>
+        Rejected("INPUT_TOO_LARGE", $"Input is larger than the {_options.MaxInputBytes} byte limit.");
+
+    private ValidationResult Rejected(string code, string message) =>
+        new(false, null, [ProcessingFinding(code, message)], "", _pack.Version);
+
+    private static Finding ProcessingFinding(string code, string message) =>
+        new(code, FindingSeverity.Error, message, null, null, null, FindingSource.Processing, null);
 }

@@ -29,8 +29,9 @@ public sealed class RulePack
     public string Version { get; }
 
     /// <summary>
-    /// The rule pack embedded in this assembly, extracted once to a cache folder under the
-    /// temp directory. Safe to call from several threads and processes.
+    /// The rule pack embedded in this assembly, extracted once to a per-user cache folder and
+    /// checked against the zip's file list on every process start. Safe to call from several
+    /// threads and processes.
     /// </summary>
     public static RulePack LoadDefault() => Default.Value;
 
@@ -45,26 +46,80 @@ public sealed class RulePack
         return new RulePack(full, version ?? new DirectoryInfo(full).Name);
     }
 
-    private static RulePack ExtractDefault()
+    /// <summary>
+    /// Per-user cache folder: <c>%LOCALAPPDATA%\InvoiceLint\rules</c> on Windows,
+    /// <c>~/.local/share/InvoiceLint/rules</c> on Linux. Never a folder shared between users.
+    /// </summary>
+    internal static string DefaultCacheRoot
     {
-        var bytes = ReadEmbeddedZip();
-        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
-        if (hash != ExpectedSha256)
-            throw new InvalidOperationException($"Embedded rule pack hash {hash} does not match the pinned {ExpectedSha256}.");
-
-        var target = Path.Combine(Path.GetTempPath(), "InvoiceLint", "rules", hash);
-        if (!File.Exists(Path.Combine(target, ScenariosFile)))
-            ExtractAtomically(bytes, target);
-        return FromDirectory(target, DefaultVersion);
+        get
+        {
+            var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+            return string.IsNullOrEmpty(local)
+                ? Path.Combine(Path.GetTempPath(), $"InvoiceLint-{Environment.UserName}", "rules")
+                : Path.Combine(local, "InvoiceLint", "rules");
+        }
     }
 
-    private static byte[] ReadEmbeddedZip()
+    internal static byte[] EmbeddedZip()
     {
         using var stream = typeof(RulePack).Assembly.GetManifestResourceStream(ResourceName)
             ?? throw new InvalidOperationException($"Embedded resource {ResourceName} is missing.");
         using var buffer = new MemoryStream();
         stream.CopyTo(buffer);
         return buffer.ToArray();
+    }
+
+    /// <summary>
+    /// Makes sure <paramref name="cacheRoot"/>/&lt;sha256&gt; holds every file of the zip with the
+    /// right size, re-extracting when anything is missing or changed (temp cleaners delete
+    /// rarely-read files).
+    /// </summary>
+    internal static RulePack ExtractTo(byte[] zip, string cacheRoot)
+    {
+        var target = Path.Combine(cacheRoot, Convert.ToHexStringLower(SHA256.HashData(zip)));
+        if (!IsComplete(zip, target))
+        {
+            TryDelete(target);
+            ExtractAtomically(zip, target);
+        }
+        return FromDirectory(target, DefaultVersion);
+    }
+
+    private static RulePack ExtractDefault()
+    {
+        var bytes = EmbeddedZip();
+        var hash = Convert.ToHexStringLower(SHA256.HashData(bytes));
+        if (hash != ExpectedSha256)
+            throw new InvalidOperationException($"Embedded rule pack hash {hash} does not match the pinned {ExpectedSha256}.");
+        return ExtractTo(bytes, DefaultCacheRoot);
+    }
+
+    private static bool IsComplete(byte[] zip, string target)
+    {
+        if (!Directory.Exists(target))
+            return false;
+        using var archive = new ZipArchive(new MemoryStream(zip), ZipArchiveMode.Read);
+        foreach (var entry in archive.Entries.Where(e => !e.FullName.EndsWith('/')))
+        {
+            var file = new FileInfo(Path.Combine(target, entry.FullName));
+            if (!file.Exists || file.Length != entry.Length)
+                return false;
+        }
+        return true;
+    }
+
+    private static void TryDelete(string directory)
+    {
+        try
+        {
+            if (Directory.Exists(directory))
+                Directory.Delete(directory, recursive: true);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Another process may be repairing it; the move below then sees a complete folder.
+        }
     }
 
     // Extract next to the target, then rename: a reader never sees a half-written folder,
@@ -79,7 +134,7 @@ public sealed class RulePack
             Directory.CreateDirectory(Path.GetDirectoryName(target)!);
             Directory.Move(staging, target);
         }
-        catch (IOException) when (File.Exists(Path.Combine(target, ScenariosFile)))
+        catch (IOException) when (IsComplete(zip, target))
         {
             Directory.Delete(staging, recursive: true);
         }

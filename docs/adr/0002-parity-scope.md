@@ -33,7 +33,8 @@ Any difference fails CI. A known, accepted difference can only be listed in
 - The KoSIT XRechnung test suite (86 invoices, vendored at a pinned commit): valid
   invoices in all scenarios, UBL and CII.
 - A generated negative corpus (`tests/corpus/generated`, 49 files from
-  `tests/corpus/mutations.json`): one broken rule per file, plus 3 files that match no scenario.
+  `tests/corpus/mutations.json`): one edit to a valid invoice per file (an edit often breaks several rules), plus 3 files that
+  match no scenario.
   CI also checks that the KoSIT reports for it contain at least 30 distinct error codes.
 
 ## Consequences

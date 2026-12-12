@@ -128,3 +128,26 @@ public class CliAppTests
         return dir?.FullName ?? throw new InvalidOperationException("Repo root not found.");
     }
 }
+
+public class CliReportNameTests
+{
+    // Finding 7: same file name in two folders must not overwrite a report.
+    [Fact]
+    public async Task Validate_ReportDir_SameNameInTwoFolders_WritesBothReports()
+    {
+        var root = Directory.CreateTempSubdirectory("invoicelint-cli-").FullName;
+        var source = Path.Combine(AppContext.BaseDirectory.Split("tests")[0], "tests", "corpus", "kosit", "business-cases", "standard", "01.01a-INVOICE_ubl.xml");
+        foreach (var dir in new[] { "a", "b" })
+        {
+            Directory.CreateDirectory(Path.Combine(root, dir));
+            File.Copy(source, Path.Combine(root, dir, "inv.xml"));
+        }
+        var reports = Path.Combine(root, "reports");
+
+        string[] args = ["validate", Path.Combine(root, "a", "inv.xml"), Path.Combine(root, "b", "inv.xml"), "--report-dir", reports];
+
+        await CliApp.RunAsync(args, new StringWriter(), new StringWriter(), TestContext.Current.CancellationToken);
+
+        Assert.Equal(2, Directory.GetFiles(reports, "*-report.xml").Length);
+    }
+}

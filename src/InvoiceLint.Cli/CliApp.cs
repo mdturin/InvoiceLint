@@ -104,8 +104,16 @@ public static partial class CliApp
     private static async Task WriteReportsAsync(DirectoryInfo dir, List<(FileInfo File, ValidationResult Result)> results, CancellationToken ct)
     {
         dir.Create();
+        // Files from different folders can share a name; number the later ones instead of overwriting.
+        var used = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var (file, result) in results.Where(r => r.Result.ReportXml.Length > 0))
-            await File.WriteAllTextAsync(Path.Combine(dir.FullName, Path.GetFileNameWithoutExtension(file.Name) + "-report.xml"), result.ReportXml, ct);
+        {
+            var stem = Path.GetFileNameWithoutExtension(file.Name);
+            var name = stem + "-report.xml";
+            for (var n = 2; !used.Add(name); n++)
+                name = $"{stem}-{n}-report.xml";
+            await File.WriteAllTextAsync(Path.Combine(dir.FullName, name), result.ReportXml, ct);
+        }
     }
 
     private static async Task WriteTextAsync(TextWriter stdout, FileInfo file, ValidationResult result)

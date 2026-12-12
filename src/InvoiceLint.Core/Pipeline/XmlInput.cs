@@ -11,10 +11,16 @@ internal sealed class LoadedDocument
     public XdmNode? Node { get; init; }
 
     public required IReadOnlyList<XmlSyntaxError> WellformednessErrors { get; init; }
+
+    /// <summary>True when elements nest deeper than <see cref="XmlInput.MaxDepth"/>; nothing else was checked.</summary>
+    public bool TooDeep { get; init; }
 }
 
 internal static class XmlInput
 {
+    /// <summary>Real invoices nest fewer than 20 levels; far deeper input is only a CPU cost.</summary>
+    public const int MaxDepth = 256;
+
     private static readonly Uri InputUri = new("urn:invoicelint:input");
 
     // Input invoices never get a DTD: that rules out XXE and entity-expansion attacks.
@@ -27,7 +33,9 @@ internal static class XmlInput
 
     public static LoadedDocument Load(byte[] bytes, Processor processor)
     {
-        var error = CheckWellFormed(bytes);
+        var (error, tooDeep) = CheckWellFormed(bytes);
+        if (tooDeep)
+            return new LoadedDocument { Bytes = bytes, WellformednessErrors = [], TooDeep = true };
         if (error is not null)
             return new LoadedDocument { Bytes = bytes, WellformednessErrors = [error] };
 
@@ -39,19 +47,21 @@ internal static class XmlInput
         return new LoadedDocument { Bytes = bytes, Node = node, WellformednessErrors = [] };
     }
 
-    private static XmlSyntaxError? CheckWellFormed(byte[] bytes)
+    private static (XmlSyntaxError? Error, bool TooDeep) CheckWellFormed(byte[] bytes)
     {
         try
         {
             using var reader = XmlReader.Create(new MemoryStream(bytes, writable: false), SafeSettings);
             while (reader.Read())
             {
+                if (reader.Depth > MaxDepth)
+                    return (null, true);
             }
-            return null;
+            return (null, false);
         }
         catch (XmlException ex)
         {
-            return new XmlSyntaxError(ex.Message, XmlSeverity.FatalError, Position(ex.LineNumber), Position(ex.LinePosition));
+            return (new XmlSyntaxError(ex.Message, XmlSeverity.FatalError, Position(ex.LineNumber), Position(ex.LinePosition)), false);
         }
     }
 

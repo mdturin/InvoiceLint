@@ -36,3 +36,42 @@ public class RulePackTests
         Assert.Throws<InvalidOperationException>(() => RulePack.FromDirectory(empty));
     }
 }
+
+public class RulePackCacheTests
+{
+    // Finding 3: the cache must be per user and must repair itself.
+    [Fact]
+    public void DefaultCacheRoot_IsUnderTheUsersLocalApplicationData()
+    {
+        var local = Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData);
+
+        Assert.StartsWith(local, RulePack.DefaultCacheRoot);
+    }
+
+    [Fact]
+    public void ExtractTo_FileDeletedFromCache_IsRestored()
+    {
+        var root = Directory.CreateTempSubdirectory("invoicelint-cache-").FullName;
+        var pack = RulePack.ExtractTo(RulePack.EmbeddedZip(), root);
+        var file = Path.Combine(pack.RootDirectory, "resources", "default-report.xsl");
+        File.Delete(file);
+
+        RulePack.ExtractTo(RulePack.EmbeddedZip(), root);
+
+        Assert.True(File.Exists(file));
+    }
+
+    [Fact]
+    public void ExtractTo_FileTruncatedInCache_IsRestored()
+    {
+        var root = Directory.CreateTempSubdirectory("invoicelint-cache-").FullName;
+        var pack = RulePack.ExtractTo(RulePack.EmbeddedZip(), root);
+        var file = Path.Combine(pack.RootDirectory, "scenarios.xml");
+        var length = new FileInfo(file).Length;
+        File.WriteAllText(file, "<x/>");
+
+        RulePack.ExtractTo(RulePack.EmbeddedZip(), root);
+
+        Assert.Equal(length, new FileInfo(file).Length);
+    }
+}

@@ -20,6 +20,7 @@ All notable changes to this project are documented here. The format follows
 - Parity gate in CI against KoSIT validator 1.6.3: 135 of 135 corpus files identical
   (86 KoSIT test-suite invoices, 49 generated negative cases covering 42 error codes).
 - BenchmarkDotNet suite: typical invoice p95 2.95 ms, cold start 0.82 s.
-- Hardened input handling: DTDs prohibited, 10 MiB default size limit, no external resolution.
+- Hardened input handling: DTDs prohibited, 10 MiB default size limit, nesting limited to 256
+  levels, no external resolution; corrupted input is rejected, never thrown.
 
 [0.1.0]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.0

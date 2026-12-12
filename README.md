@@ -29,7 +29,7 @@ CI runs **KoSIT validator 1.6.3** and InvoiceLint on the same corpus and fails o
 | Corpus | Files | Identical to KoSIT |
 |---|---:|---:|
 | KoSIT XRechnung test suite (UBL and CII, all scenarios) | 86 | 86 |
-| Generated negative cases, one broken rule each (42 distinct error codes) | 46 | 46 |
+| Generated negative cases, one edit each (42 distinct error codes in total) | 46 | 46 |
 | Generated documents that match no scenario | 3 | 3 |
 | **Total** | **135** | **135** |
 
@@ -135,7 +135,8 @@ rejected with a `NO_SCENARIO` finding. Architecture decisions are in [`docs/adr`
    reports with one parser: verdict, scenario, schema validity, and the set of Schematron
    `(code, level)` pairs.
 3. The negative corpus is generated from `tests/corpus/mutations.json`: each entry removes or
-   changes one element of a valid KoSIT invoice to break one rule. CI also checks that it
+   changes one element of a valid KoSIT invoice, aimed at one rule (an edit often trips
+   related rules too). CI also checks that the corpus
    covers at least 30 distinct error codes (it covers 42).
 4. Any difference fails the `parity` CI job. A known, accepted difference can only be listed in
    `tests/parity-allowlist.json` with a reason and an issue link. The list is empty.

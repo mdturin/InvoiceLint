@@ -75,7 +75,7 @@ internal static class CreateReportInputBuilder
             if (processingError is not null)
             {
                 w.WriteStartElement("processingError", InNs);
-                w.WriteElementString("error", InNs, processingError);
+                w.WriteElementString("error", InNs, XmlText.Clean(processingError));
                 w.WriteEndElement();
             }
 
@@ -100,7 +100,7 @@ internal static class CreateReportInputBuilder
         foreach (var error in errors)
         {
             w.WriteStartElement("xmlSyntaxError", InNs);
-            w.WriteElementString("message", InNs, error.Message);
+            w.WriteElementString("message", InNs, XmlText.Clean(error.Message));
             w.WriteElementString("severityCode", InNs, error.Severity switch
             {
                 XmlSeverity.Warning => "SEVERITY_WARNING",
