@@ -8,6 +8,7 @@
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\..\src\InvoiceLint.Core\InvoiceLint.Core.csproj" />
+    <ProjectReference Include="..\..\tools\InvoiceLint.Mutator\InvoiceLint.Mutator.csproj" />
   </ItemGroup>
   <ItemGroup>
     <Using Include="Xunit" />
