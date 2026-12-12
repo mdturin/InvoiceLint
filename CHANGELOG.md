@@ -1,0 +1,26 @@
+# Changelog
+
+All notable changes to this project are documented here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [0.1.0] - 2026-12-12
+
+### Added
+
+- `InvoiceLint.Core`: validates XRechnung 3.0.2 invoices (UBL Invoice, UBL CreditNote, CII) in
+  pure .NET 10. It runs KoSIT's own pipeline: scenario match, XML Schema, Schematron (XSLT via
+  SaxonCS-HE) and the KoSIT report, and returns the same verdict.
+- Findings with rule code, severity, message, line and column, plus plain-English hints for
+  31 common rules.
+- KoSIT-style VARL report XML for every validation.
+- Embedded rule pack `xrechnung-3.0.2-2026-08-31`, SHA-256 checked (ADR 0003).
+- `invoicelint` CLI (`dotnet tool`): `validate` (text or JSON, optional report files),
+  `explain <code>`, `--version`.
+- Parity gate in CI against KoSIT validator 1.6.3: 135 of 135 corpus files identical
+  (86 KoSIT test-suite invoices, 49 generated negative cases covering 42 error codes).
+- BenchmarkDotNet suite: typical invoice p95 2.95 ms, cold start 0.82 s.
+- Hardened input handling: DTDs prohibited, 10 MiB default size limit, nesting limited to 256
+  levels, no external resolution; corrupted input is rejected, never thrown.
+
+[0.1.0]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.0

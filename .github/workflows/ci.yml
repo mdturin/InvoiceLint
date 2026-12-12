@@ -1,0 +1,43 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet restore InvoiceLint.slnx
+      - run: dotnet build InvoiceLint.slnx -c Release --no-restore
+      - run: dotnet test --project tests/InvoiceLint.Core.Tests -c Release --no-build
+      - run: dotnet test --project tests/InvoiceLint.Cli.Tests -c Release --no-build
+      - name: Benchmark smoke run
+        run: dotnet run -c Release --no-build --project bench/InvoiceLint.Benchmarks -- --filter '*' --job Dry
+
+  parity:
+    name: parity (KoSIT validator 1.6.3)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+      - uses: actions/cache@v4
+        with:
+          path: artifacts/tools/validator-1.6.3-standalone.jar
+          key: kosit-validator-1.6.3
+      - run: scripts/kosit-oracle.sh
+      - run: dotnet test --project tests/InvoiceLint.Parity -c Release

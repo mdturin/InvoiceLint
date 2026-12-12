@@ -1,0 +1,16 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>InvoiceLint</RootNamespace>
+    <Description>Validate German e-invoices (XRechnung 3.0, UBL and CII) in pure .NET. Runs KoSIT's own XRechnung rule files and gives the same verdicts and findings as the KoSIT validator.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="SaxonCS-HE" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="..\..\rules\xrechnung-3.0.2-validator-configuration-2026-08-31.zip" LogicalName="InvoiceLint.RulePack.zip" />
+    <EmbeddedResource Include="Hints\hints.en.json" LogicalName="InvoiceLint.Hints.en.json" WithCulture="false" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="InvoiceLint.Core.Tests" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,36 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    env:
+      NUGET_API_KEY: ${{ secrets.NUGET_API_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build InvoiceLint.slnx -c Release
+      - run: dotnet test --project tests/InvoiceLint.Core.Tests -c Release --no-build
+      - run: dotnet test --project tests/InvoiceLint.Cli.Tests -c Release --no-build
+      - run: |
+          dotnet pack src/InvoiceLint.Core -c Release --no-build -o out
+          dotnet pack src/InvoiceLint.Cli -c Release --no-build -o out
+      - name: Check the tag matches the package version
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          test -f "out/InvoiceLint.Core.$version.nupkg" || { echo "Tag $GITHUB_REF_NAME does not match the package version"; ls out; exit 1; }
+      - name: Create the GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" out/*.nupkg --title "InvoiceLint $GITHUB_REF_NAME" --generate-notes
+      - name: Push to NuGet (only when the NUGET_API_KEY secret is set)
+        if: env.NUGET_API_KEY != ''
+        run: dotnet nuget push "out/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate

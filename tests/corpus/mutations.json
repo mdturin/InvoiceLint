@@ -1,0 +1,367 @@
+[
+  {
+    "id": "ubl-no-buyer-reference",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cbc:BuyerReference",
+    "action": "remove",
+    "intent": "BR-DE-15 buyer reference"
+  },
+  {
+    "id": "ubl-no-seller-name",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName",
+    "action": "remove",
+    "intent": "BR-06 seller name"
+  },
+  {
+    "id": "ubl-no-buyer-name",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cac:PartyLegalEntity/cbc:RegistrationName",
+    "action": "remove",
+    "intent": "BR-07 buyer name"
+  },
+  {
+    "id": "ubl-no-payment-means",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:PaymentMeans",
+    "action": "remove",
+    "intent": "BR-DE-1 payment instructions"
+  },
+  {
+    "id": "ubl-no-seller-contact",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:Contact",
+    "action": "remove",
+    "intent": "BR-DE-2 seller contact"
+  },
+  {
+    "id": "ubl-no-seller-city",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cbc:CityName",
+    "action": "remove",
+    "intent": "BR-DE-3 seller city"
+  },
+  {
+    "id": "ubl-no-seller-postcode",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cbc:PostalZone",
+    "action": "remove",
+    "intent": "BR-DE-4 seller post code"
+  },
+  {
+    "id": "ubl-no-buyer-city",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:CityName",
+    "action": "remove",
+    "intent": "BR-DE-8 buyer city"
+  },
+  {
+    "id": "ubl-no-buyer-postcode",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cbc:PostalZone",
+    "action": "remove",
+    "intent": "BR-DE-9 buyer post code"
+  },
+  {
+    "id": "ubl-no-seller-country",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cac:Country",
+    "action": "remove",
+    "intent": "BR-09 seller country"
+  },
+  {
+    "id": "ubl-no-buyer-country",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingCustomerParty/cac:Party/cac:PostalAddress/cac:Country",
+    "action": "remove",
+    "intent": "BR-11 buyer country"
+  },
+  {
+    "id": "ubl-bad-currency",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cbc:DocumentCurrencyCode",
+    "action": "set",
+    "value": "EURO",
+    "intent": "BR-CL-04 currency code list"
+  },
+  {
+    "id": "ubl-bad-type-code",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cbc:InvoiceTypeCode",
+    "action": "set",
+    "value": "999",
+    "intent": "BR-CL-01 invoice type code list"
+  },
+  {
+    "id": "ubl-bad-country-code",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PostalAddress/cac:Country/cbc:IdentificationCode",
+    "action": "set",
+    "value": "XX",
+    "intent": "BR-CL-14 country code list"
+  },
+  {
+    "id": "ubl-wrong-payable",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:PayableAmount",
+    "action": "set",
+    "value": "999.99",
+    "intent": "BR-CO-16 amount due"
+  },
+  {
+    "id": "ubl-wrong-tax-inclusive",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:TaxInclusiveAmount",
+    "action": "set",
+    "value": "400.00",
+    "intent": "BR-CO-15 total with VAT"
+  },
+  {
+    "id": "ubl-wrong-line-sum",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:LegalMonetaryTotal/cbc:LineExtensionAmount",
+    "action": "set",
+    "value": "300.00",
+    "intent": "BR-CO-10 sum of line net amounts"
+  },
+  {
+    "id": "ubl-wrong-tax-total",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:TaxTotal/cbc:TaxAmount",
+    "action": "set",
+    "value": "30.00",
+    "intent": "BR-CO-14 VAT total"
+  },
+  {
+    "id": "ubl-line-vat-category-z",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:InvoiceLine[1]/cac:Item/cac:ClassifiedTaxCategory/cbc:ID",
+    "action": "set",
+    "value": "Z",
+    "intent": "BR-Z zero-rated without breakdown"
+  },
+  {
+    "id": "ubl-line-no-vat-rate",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:InvoiceLine[1]/cac:Item/cac:ClassifiedTaxCategory/cbc:Percent",
+    "action": "remove",
+    "intent": "BR-S-05 line VAT rate"
+  },
+  {
+    "id": "ubl-bad-payment-means-code",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:PaymentMeans/cbc:PaymentMeansCode",
+    "action": "set",
+    "value": "999",
+    "intent": "BR-CL-16 payment means code list"
+  },
+  {
+    "id": "ubl-no-iban",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:PaymentMeans/cac:PayeeFinancialAccount",
+    "action": "remove",
+    "intent": "BR-DE-19/BR-61 account for credit transfer"
+  },
+  {
+    "id": "ubl-line-no-item-name",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:InvoiceLine[2]/cac:Item/cbc:Name",
+    "action": "remove",
+    "intent": "BR-25 item name"
+  },
+  {
+    "id": "ubl-wrong-line-amount",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:InvoiceLine[2]/cbc:LineExtensionAmount",
+    "action": "set",
+    "value": "30.00",
+    "intent": "BR-CO-10 line net amount"
+  },
+  {
+    "id": "ubl-bad-unit-code",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:InvoiceLine[1]/cbc:InvoicedQuantity/@unitCode",
+    "action": "set",
+    "value": "ABC",
+    "intent": "BR-CL-23 unit code (custom level warning)"
+  },
+  {
+    "id": "ubl-no-seller-vat-id",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:PartyTaxScheme",
+    "action": "remove",
+    "intent": "BR-S-02 seller VAT identifier"
+  },
+  {
+    "id": "ubl-no-seller-email",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:Contact/cbc:ElectronicMail",
+    "action": "remove",
+    "intent": "BR-DE-7 seller email"
+  },
+  {
+    "id": "ubl-no-seller-phone",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cac:Contact/cbc:Telephone",
+    "action": "remove",
+    "intent": "BR-DE-6 seller telephone"
+  },
+  {
+    "id": "ubl-no-seller-endpoint",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:AccountingSupplierParty/cac:Party/cbc:EndpointID",
+    "action": "remove",
+    "intent": "BR-DE-? seller electronic address"
+  },
+  {
+    "id": "ubl-no-tax-subtotal",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:TaxTotal/cac:TaxSubtotal",
+    "action": "remove",
+    "intent": "BR-CO-18 VAT breakdown"
+  },
+  {
+    "id": "ubl-no-invoice-number",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cbc:ID",
+    "action": "remove",
+    "intent": "BR-02 invoice number"
+  },
+  {
+    "id": "ubl-bad-vat-rate",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cac:TaxTotal/cac:TaxSubtotal/cac:TaxCategory/cbc:Percent",
+    "action": "set",
+    "value": "19",
+    "intent": "BR-S-09 VAT amount for rate"
+  },
+  {
+    "id": "cii-no-buyer-reference",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerReference",
+    "action": "remove",
+    "intent": "BR-DE-15 buyer reference"
+  },
+  {
+    "id": "cii-no-seller-name",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:Name",
+    "action": "remove",
+    "intent": "BR-06 seller name"
+  },
+  {
+    "id": "cii-no-buyer-name",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:BuyerTradeParty/ram:Name",
+    "action": "remove",
+    "intent": "BR-07 buyer name"
+  },
+  {
+    "id": "cii-no-payment-means",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans",
+    "action": "remove",
+    "intent": "BR-DE-1 payment instructions"
+  },
+  {
+    "id": "cii-no-seller-contact",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:DefinedTradeContact",
+    "action": "remove",
+    "intent": "BR-DE-2 seller contact"
+  },
+  {
+    "id": "cii-wrong-grand-total",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:GrandTotalAmount",
+    "action": "set",
+    "value": "400.00",
+    "intent": "BR-CO-15 total with VAT"
+  },
+  {
+    "id": "cii-wrong-due-payable",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:DuePayableAmount",
+    "action": "set",
+    "value": "999.99",
+    "intent": "BR-CO-16 amount due"
+  },
+  {
+    "id": "cii-bad-date-format",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:ExchangedDocument/ram:IssueDateTime/udt:DateTimeString/@format",
+    "action": "set",
+    "value": "101",
+    "intent": "CII date format code"
+  },
+  {
+    "id": "cii-bad-currency",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:InvoiceCurrencyCode",
+    "action": "set",
+    "value": "EURO",
+    "intent": "BR-CL-04 currency code list"
+  },
+  {
+    "id": "cii-wrong-tax-total",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:TaxTotalAmount",
+    "action": "set",
+    "value": "30.00",
+    "intent": "BR-CO-14 VAT total"
+  },
+  {
+    "id": "cii-no-seller-city",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeAgreement/ram:SellerTradeParty/ram:PostalTradeAddress/ram:CityName",
+    "action": "remove",
+    "intent": "BR-DE-3 seller city"
+  },
+  {
+    "id": "cii-wrong-line-total",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementHeaderMonetarySummation/ram:LineTotalAmount",
+    "action": "set",
+    "value": "300.00",
+    "intent": "BR-CO-10 sum of line net amounts"
+  },
+  {
+    "id": "cii-line-vat-category-z",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:IncludedSupplyChainTradeLineItem[1]/ram:SpecifiedLineTradeSettlement/ram:ApplicableTradeTax/ram:CategoryCode",
+    "action": "set",
+    "value": "Z",
+    "intent": "BR-Z zero-rated without breakdown"
+  },
+  {
+    "id": "cii-no-iban",
+    "source": "business-cases/standard/01.01a-INVOICE_uncefact.xml",
+    "xpath": "/rsm:CrossIndustryInvoice/rsm:SupplyChainTradeTransaction/ram:ApplicableHeaderTradeSettlement/ram:SpecifiedTradeSettlementPaymentMeans/ram:PayeePartyCreditorFinancialAccount",
+    "action": "remove",
+    "intent": "BR-DE-19/BR-61 account for credit transfer"
+  },
+  {
+    "id": "ns-peppol-customization",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cbc:CustomizationID",
+    "action": "set",
+    "value": "urn:cen.eu:en16931:2017#compliant#urn:fdc:peppol.eu:2017:poacc:billing:3.0",
+    "intent": "no scenario: Peppol BIS"
+  },
+  {
+    "id": "ns-unknown-customization",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice/cbc:CustomizationID",
+    "action": "set",
+    "value": "urn:example:unknown",
+    "intent": "no scenario: unknown CustomizationID"
+  },
+  {
+    "id": "ns-non-invoice-root",
+    "source": "business-cases/standard/01.01a-INVOICE_ubl.xml",
+    "xpath": "/ubl:Invoice",
+    "action": "rename",
+    "value": "Order",
+    "intent": "no scenario: not an invoice root"
+  }
+]
