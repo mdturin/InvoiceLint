@@ -59,6 +59,10 @@ The packages are not on nuget.org yet. Download them from the
 gh release download v0.1.0 -R mdturin/InvoiceLint -p "*.nupkg" -D packages
 ```
 
+From the next release on, the packages are called `Mdturin.InvoiceLint` (library) and
+`Mdturin.InvoiceLint.Cli` (tool). The id `InvoiceLint.Core` on nuget.org belongs to an unrelated
+project. The v0.1.0 files below still use the old names.
+
 ### Library
 
 ```bash
@@ -111,7 +115,7 @@ Exit codes: `0` all files accepted, `1` at least one rejected, `2` usage error o
 git clone https://github.com/mdturin/InvoiceLint && cd InvoiceLint
 dotnet test --solution InvoiceLint.slnx
 dotnet pack src/InvoiceLint.Cli -c Release -o artifacts/pkg
-dotnet tool install --global InvoiceLint.Cli --add-source artifacts/pkg
+dotnet tool install --global Mdturin.InvoiceLint.Cli --add-source artifacts/pkg
 ```
 
 ## How it works
