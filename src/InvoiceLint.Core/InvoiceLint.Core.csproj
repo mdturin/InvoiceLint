@@ -1,6 +1,8 @@
 <Project Sdk="Microsoft.NET.Sdk">
   <PropertyGroup>
     <RootNamespace>InvoiceLint</RootNamespace>
+    <!-- The id InvoiceLint.Core on nuget.org belongs to an unrelated project. -->
+    <PackageId>Mdturin.InvoiceLint</PackageId>
     <Description>Validate German e-invoices (XRechnung 3.0, UBL and CII) in pure .NET. Runs KoSIT's own XRechnung rule files and gives the same verdicts and findings as the KoSIT validator.</Description>
   </PropertyGroup>
   <ItemGroup>

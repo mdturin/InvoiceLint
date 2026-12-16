@@ -4,6 +4,15 @@ All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/).
 
+## [Unreleased]
+
+### Changed
+
+- NuGet package ids are now `Mdturin.InvoiceLint` (was `InvoiceLint.Core`) and
+  `Mdturin.InvoiceLint.Cli` (was `InvoiceLint.Cli`), because the id `InvoiceLint.Core` on
+  nuget.org belongs to an unrelated project. Namespaces, assembly names and the `invoicelint`
+  command are unchanged.
+
 ## [0.1.0] - 2026-12-12
 
 ### Added
