@@ -52,22 +52,13 @@ Measured on an Intel Core i7-12700 with .NET 10.0.12 and a warmed-up, shared val
 
 ## Quick start
 
-The packages are not on nuget.org yet. Download them from the
-[v0.1.0 release](https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.0) into a `packages` folder:
-
-```bash
-gh release download v0.1.0 -R mdturin/InvoiceLint -p "*.nupkg" -D packages
-```
-
-From the next release on, the packages are called `Mdturin.InvoiceLint` (library) and
-`Mdturin.InvoiceLint.Cli` (tool). The id `InvoiceLint.Core` on nuget.org belongs to an unrelated
-project. The v0.1.0 files below still use the old names.
+Two packages on nuget.org: `Mdturin.InvoiceLint` (library) and `Mdturin.InvoiceLint.Cli`
+(command-line tool). Both need .NET 10.
 
 ### Library
 
 ```bash
-dotnet nuget add source "$PWD/packages" --name invoicelint-local
-dotnet add package InvoiceLint.Core --version 0.1.0
+dotnet add package Mdturin.InvoiceLint
 ```
 
 ```csharp
@@ -92,7 +83,7 @@ foreach (var f in result.Findings)
 ### Command line
 
 ```bash
-dotnet tool install --global InvoiceLint.Cli --version 0.1.0 --add-source packages
+dotnet tool install --global Mdturin.InvoiceLint.Cli
 
 invoicelint validate invoice.xml                      # human-readable
 invoicelint validate *.xml --format json              # machine-readable
