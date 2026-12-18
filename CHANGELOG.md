@@ -6,12 +6,18 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.1.1] - 2026-12-18
+
+First release on nuget.org. Validation behaviour is the same as 0.1.0.
+
 ### Changed
 
 - NuGet package ids are now `Mdturin.InvoiceLint` (was `InvoiceLint.Core`) and
   `Mdturin.InvoiceLint.Cli` (was `InvoiceLint.Cli`), because the id `InvoiceLint.Core` on
   nuget.org belongs to an unrelated project. Namespaces, assembly names and the `invoicelint`
   command are unchanged.
+- Releases are pushed to nuget.org from GitHub Actions with Trusted Publishing (short-lived
+  OIDC-based key, no stored API key).
 
 ## [0.1.0] - 2026-12-12
 
@@ -32,4 +38,6 @@ All notable changes to this project are documented here. The format follows
 - Hardened input handling: DTDs prohibited, 10 MiB default size limit, nesting limited to 256
   levels, no external resolution; corrupted input is rejected, never thrown.
 
+[Unreleased]: https://github.com/mdturin/InvoiceLint/compare/v0.1.1...HEAD
+[0.1.1]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.1
 [0.1.0]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.0
