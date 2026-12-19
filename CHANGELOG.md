@@ -16,6 +16,8 @@ All notable changes to this project are documented here. The format follows
   PDF library; the new package `Mdturin.InvoiceLint.Pdf.PdfPig` provides a reader built on PdfPig
   (ADR 0004).
 - The CLI validates `.pdf` files.
+- HTTP API (#5): `src/InvoiceLint.Api`, `POST /validate` (invoice XML in, result JSON out),
+  `GET /health`; 400 for an empty or non-XML body, 413 above `InvoiceLint:MaxInputBytes`.
 
 ### Changed
 

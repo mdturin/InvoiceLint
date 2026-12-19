@@ -132,6 +132,42 @@ invoicelint --version                                 # tool and rule-pack versi
 
 Exit codes: `0` all files accepted, `1` at least one rejected, `2` usage error or unreadable file.
 
+### HTTP API
+
+`src/InvoiceLint.Api` is a small ASP.NET Core service (no NuGet package; run it from source,
+container image planned in [#6](https://github.com/mdturin/InvoiceLint/issues/6)).
+
+```bash
+dotnet run -c Release --project src/InvoiceLint.Api --urls http://localhost:5080
+
+curl -X POST http://localhost:5080/validate \
+     -H "Content-Type: application/xml" --data-binary @invoice.xml
+curl http://localhost:5080/health
+```
+
+```json
+{
+  "isAccepted": false,
+  "scenarioName": "EN16931 XRechnung (UBL Invoice)",
+  "rulePackVersion": "xrechnung-3.0.2-2026-08-31",
+  "findings": [
+    { "code": "BR-DE-15", "severity": "error", "line": 2, "column": 2, "source": "schematron",
+      "message": "[BR-DE-15] Das Element \"Buyer reference\" (BT-10) muss übermittelt werden.",
+      "xPath": "/Q{urn:oasis:names:specification:ubl:schema:xsd:Invoice-2}Invoice[1]",
+      "hint": "XRechnung needs the buyer reference …" }
+  ]
+}
+```
+
+| Response | When |
+|---|---|
+| `200` with the result above | the invoice was validated, accepted or not (malformed XML is a finding, as in KoSIT) |
+| `400` problem details | empty body, or the body is not XML (JSON, text, a PDF) |
+| `413` problem details | body larger than `InvoiceLint:MaxInputBytes` (default 10 MiB; env `InvoiceLint__MaxInputBytes`) |
+
+`GET /health` answers once the rules are compiled at startup. The API has no authentication or
+rate limiting yet; put it behind a gateway before exposing it.
+
 ### From source
 
 ```bash
@@ -194,7 +230,7 @@ dotnet test --solution InvoiceLint.slnx    # unit, CLI and parity tests
 
 **v0.1** validates XRechnung 3.0.2 (rule pack `xrechnung-3.0.2-2026-08-31`):
 UBL Invoice, UBL CreditNote and CII, plus the extension and CVD scenarios KoSIT defines.
-**Unreleased:** ZUGFeRD / Factur-X PDF input (the embedded XML is validated).
+**Unreleased:** ZUGFeRD / Factur-X PDF input (the embedded XML is validated) and an HTTP API.
 
 Not yet:
 
@@ -208,7 +244,7 @@ Not yet:
 - One unexplained `AccessViolationException` inside SaxonCS was seen once during benchmarking
   ([known issues](docs/known-issues.md)).
 
-**v1 (planned, Feb 2027):** an HTTP API, an MCP server so AI assistants can validate invoices,
+**v1 (planned, Feb 2027):** a container image for the HTTP API, an MCP server so AI assistants can validate invoices,
 an Angular web UI, and a hosted demo.
 
 ## Credits
