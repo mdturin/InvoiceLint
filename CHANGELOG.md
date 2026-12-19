@@ -18,6 +18,10 @@ All notable changes to this project are documented here. The format follows
 - The CLI validates `.pdf` files.
 - HTTP API (#5): `src/InvoiceLint.Api`, `POST /validate` (invoice XML in, result JSON out),
   `GET /health`; 400 for an empty or non-XML body, 413 above `InvoiceLint:MaxInputBytes`.
+- Container image of the HTTP API (#6): `ghcr.io/mdturin/invoicelint`, linux-x64 and linux-arm64,
+  non-root, chiseled Ubuntu base with ICU, built with `dotnet publish -t:PublishContainer`
+  (ADR 0005). The release workflow pushes `<version>` and `latest`; CI smoke-tests the image on
+  every pull request (`scripts/container-smoke.sh`).
 
 ### Fixed
 

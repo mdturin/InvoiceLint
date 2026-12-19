@@ -134,16 +134,22 @@ Exit codes: `0` all files accepted, `1` at least one rejected, `2` usage error o
 
 ### HTTP API
 
-`src/InvoiceLint.Api` is a small ASP.NET Core service (no NuGet package; run it from source,
-container image planned in [#6](https://github.com/mdturin/InvoiceLint/issues/6)).
+`src/InvoiceLint.Api` is a small ASP.NET Core service. Run the container image
+(linux-x64 and linux-arm64, non-root, published on every release):
 
 ```bash
-dotnet run -c Release --project src/InvoiceLint.Api --urls http://localhost:5080
+docker run --rm -p 8080:8080 ghcr.io/mdturin/invoicelint
 
-curl -X POST http://localhost:5080/validate \
-     -H "Content-Type: application/xml" --data-binary @invoice.xml
-curl http://localhost:5080/health
+curl -X POST http://localhost:8080/validate \
+     -H "Content-Type: application/xml" --data-binary @samples/demo-invoice.xml
+curl http://localhost:8080/health
 ```
+
+The image also runs with a read-only root filesystem if `/tmp` is writable
+(`docker run --read-only --tmpfs /tmp …`); the rules are unpacked there at startup.
+From source: `dotnet run -c Release --project src/InvoiceLint.Api --urls http://localhost:5080`;
+build the image yourself with `dotnet publish src/InvoiceLint.Api -t:PublishContainer`
+([ADR 0005](docs/adr/0005-container-image.md)).
 
 ```json
 {
@@ -230,7 +236,7 @@ dotnet test --solution InvoiceLint.slnx    # unit, CLI and parity tests
 
 **v0.1** validates XRechnung 3.0.2 (rule pack `xrechnung-3.0.2-2026-08-31`):
 UBL Invoice, UBL CreditNote and CII, plus the extension and CVD scenarios KoSIT defines.
-**Unreleased:** ZUGFeRD / Factur-X PDF input (the embedded XML is validated) and an HTTP API.
+**Unreleased:** ZUGFeRD / Factur-X PDF input (the embedded XML is validated), an HTTP API and its container image.
 
 Not yet:
 
@@ -244,7 +250,7 @@ Not yet:
 - One unexplained `AccessViolationException` inside SaxonCS was seen once during benchmarking
   ([known issues](docs/known-issues.md)).
 
-**v1 (planned, Feb 2027):** a container image for the HTTP API, an MCP server so AI assistants can validate invoices,
+**v1 (planned, Feb 2027):** an MCP server so AI assistants can validate invoices,
 an Angular web UI, and a hosted demo.
 
 ## Credits
