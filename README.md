@@ -52,8 +52,9 @@ Measured on an Intel Core i7-12700 with .NET 10.0.12 and a warmed-up, shared val
 
 ## Quick start
 
-Two packages on nuget.org: `Mdturin.InvoiceLint` (library) and `Mdturin.InvoiceLint.Cli`
-(command-line tool). Both need .NET 10.
+Packages on nuget.org: `Mdturin.InvoiceLint` (library), `Mdturin.InvoiceLint.Cli`
+(command-line tool) and `Mdturin.InvoiceLint.Pdf.PdfPig` (optional ZUGFeRD / Factur-X PDF input).
+All need .NET 10.
 
 ### Library
 
@@ -80,12 +81,43 @@ foreach (var f in result.Findings)
 
 `ValidateAsync(Stream)` reads at most `InvoiceValidatorOptions.MaxInputBytes` (10 MiB by default).
 
+### ZUGFeRD / Factur-X PDFs
+
+A ZUGFeRD or Factur-X invoice is a PDF with the CII XML embedded as a file. Add the PDF package
+and plug its reader in; the PDF then gets exactly the result its embedded XML would get.
+
+```bash
+dotnet add package Mdturin.InvoiceLint.Pdf.PdfPig
+```
+
+```csharp
+using InvoiceLint;
+using InvoiceLint.Pdf.PdfPig;
+
+var validator = new InvoiceValidator(new InvoiceValidatorOptions
+{
+    PdfAttachmentReader = new PdfPigAttachmentReader(),
+});
+ValidationResult result = validator.Validate(File.ReadAllBytes("invoice.pdf")); // XML still works too
+```
+
+The embedded file is found by name (`factur-x.xml`, `zugferd-invoice.xml`, `xrechnung.xml`,
+case-insensitive), or else it must be the PDF's only `.xml` attachment. Only the XML is validated:
+PDF/A-3 conformance and whether the visible PDF matches the XML are not checked. Without a reader,
+PDF input is rejected with `PDF_READER_MISSING`; an unreadable PDF gives `PDF_UNREADABLE`, and a PDF
+without invoice XML gives `PDF_NO_INVOICE`.
+
+The core library depends only on the small `IPdfAttachmentReader` interface, so XML-only users
+don't pull in a PDF library, and the PDF library can be replaced
+([ADR 0004](docs/adr/0004-pdf-library.md)).
+
 ### Command line
 
 ```bash
 dotnet tool install --global Mdturin.InvoiceLint.Cli
 
 invoicelint validate invoice.xml                      # human-readable
+invoicelint validate invoice.pdf                      # ZUGFeRD / Factur-X PDF (embedded XML)
 invoicelint validate *.xml --format json              # machine-readable
 invoicelint validate invoice.xml --report-dir out     # also write KoSIT-style reports
 invoicelint explain BR-DE-15                          # what a rule means and how to fix it
@@ -160,12 +192,17 @@ dotnet test --solution InvoiceLint.slnx    # unit, CLI and parity tests
 
 ## Limits and roadmap
 
-**v0.1 (this release)** validates XRechnung 3.0.2 (rule pack `xrechnung-3.0.2-2026-08-31`):
+**v0.1** validates XRechnung 3.0.2 (rule pack `xrechnung-3.0.2-2026-08-31`):
 UBL Invoice, UBL CreditNote and CII, plus the extension and CVD scenarios KoSIT defines.
+**Unreleased:** ZUGFeRD / Factur-X PDF input (the embedded XML is validated).
 
 Not yet:
 
-- **ZUGFeRD / Factur-X PDFs.** Extracting the embedded XML is planned for v1.1. Validate the XML part for now.
+- **PDF checks beyond the XML.** PDF/A-3 conformance and whether the visible PDF matches the
+  embedded XML are not checked.
+- **Untrusted PDFs.** Reading a hostile PDF can use much more memory than its size
+  ([#9](https://github.com/mdturin/InvoiceLint/issues/9)); validate untrusted PDFs in a process with
+  a memory limit for now.
 - **Other countries' CIUS** and Peppol BIS rules beyond what KoSIT's configuration includes.
 - XML Schema messages are .NET's wording, not Xerces'.
 - One unexplained `AccessViolationException` inside SaxonCS was seen once during benchmarking
@@ -181,6 +218,7 @@ an Angular web UI, and a hosted demo.
   [test suite](https://github.com/itplr-kosit/xrechnung-testsuite) and
   [validator](https://github.com/itplr-kosit/validator) (Apache-2.0).
 - [SaxonCS-HE](https://www.saxonica.com/) by Saxonica (MPL-2.0) runs the XSLT 2.0 rules.
+- [PdfPig](https://github.com/UglyToad/PdfPig) (Apache-2.0) reads the XML embedded in ZUGFeRD / Factur-X PDFs.
 - [BenchmarkDotNet](https://benchmarkdotnet.org/), [System.CommandLine](https://github.com/dotnet/command-line-api)
   and [xUnit](https://xunit.net/).
 

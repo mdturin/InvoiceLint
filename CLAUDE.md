@@ -15,6 +15,7 @@ dotnet build InvoiceLint.slnx
 dotnet test --solution InvoiceLint.slnx                        # everything (parity tests skip locally without oracle reports)
 dotnet test --project tests/InvoiceLint.Core.Tests             # library unit tests
 dotnet test --project tests/InvoiceLint.Cli.Tests              # CLI tests
+dotnet test --project tests/InvoiceLint.Pdf.Tests              # PDF reader contract + ZUGFeRD end to end
 dotnet test --project tests/InvoiceLint.Core.Tests --filter-method "*For_BrDe15_ReturnsHint"   # single test
 dotnet test --project tests/InvoiceLint.Core.Tests --filter-class "*RuleHintsTests"             # single class
 
@@ -45,6 +46,8 @@ CLI exit codes: `0` all accepted, `1` any rejected, `2` usage error or unreadabl
 4. `SchematronStep` runs each Schematron XSLT (compiled once via `CompiledRuleCache`) and yields SVRL.
 5. `CreateReportInputBuilder` builds KoSIT's `createReportInput` document; `ReportStep` runs KoSIT's report XSL to produce the VARL report, and evaluates the scenario's `acceptMatch` for the verdict.
 6. `FindingReader` turns VARL messages into `Finding`s; `SvrlLocation` resolves line/column by walking KoSIT's `/Q{ns}name[n]` paths (deliberately *not* compiling an XPath per finding, see known issues); `RuleHints` attaches plain-English hints from `Hints/hints.en.json`.
+
+**PDF input** (ADR 0004): `Validate` checks for `%PDF-` first. `PdfInput` picks the embedded invoice (`factur-x.xml`, `zugferd-invoice.xml`, `xrechnung.xml`, else the only `.xml`) from what `InvoiceValidatorOptions.PdfAttachmentReader` returns, then validates that XML. Core never references a PDF library; `src/InvoiceLint.Pdf.PdfPig` is the only adapter, and every adapter's tests inherit `PdfAttachmentReaderContract` (tests/InvoiceLint.Pdf.Tests). Keep PDF-library types out of Core.
 
 `ValidationResult` carries the verdict, scenario, findings, the full VARL `ReportXml` and `RulePackVersion`. Rule-processing failures (`SaxonApiException`, `RuleProcessingException`) become a `PROCESSING_ERROR` finding rather than throwing.
 

@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- ZUGFeRD / Factur-X PDF input (#4). `InvoiceValidator.Validate` recognises a PDF, takes the
+  embedded invoice XML (`factur-x.xml`, `zugferd-invoice.xml`, `xrechnung.xml`, or the only
+  `.xml` attachment) and validates it exactly like the XML. New findings: `PDF_READER_MISSING`,
+  `PDF_UNREADABLE`, `PDF_NO_INVOICE`.
+- `IPdfAttachmentReader` and `InvoiceValidatorOptions.PdfAttachmentReader`: Core stays free of any
+  PDF library; the new package `Mdturin.InvoiceLint.Pdf.PdfPig` provides a reader built on PdfPig
+  (ADR 0004).
+- The CLI validates `.pdf` files.
+
+### Changed
+
+- Input starting with `%PDF-` now gets `PDF_*` findings instead of an XML well-formedness error.
+
+### Known issues
+
+- Reading a hostile PDF can use much more memory than the PDF's size (#9).
+
 ## [0.1.1] - 2026-12-18
 
 First release on nuget.org. Validation behaviour is the same as 0.1.0.

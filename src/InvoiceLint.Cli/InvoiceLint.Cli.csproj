@@ -5,13 +5,14 @@
     <PackageId>Mdturin.InvoiceLint.Cli</PackageId>
     <PackAsTool>true</PackAsTool>
     <ToolCommandName>invoicelint</ToolCommandName>
-    <Description>Validate German e-invoices (XRechnung, UBL and CII) from the command line, with results that mirror the KoSIT validator.</Description>
+    <Description>Validate German e-invoices (XRechnung, UBL and CII, or ZUGFeRD / Factur-X PDF) from the command line, with results that mirror the KoSIT validator.</Description>
   </PropertyGroup>
   <ItemGroup>
     <PackageReference Include="System.CommandLine" />
   </ItemGroup>
   <ItemGroup>
     <ProjectReference Include="..\InvoiceLint.Core\InvoiceLint.Core.csproj" />
+    <ProjectReference Include="..\InvoiceLint.Pdf.PdfPig\InvoiceLint.Pdf.PdfPig.csproj" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="InvoiceLint.Cli.Tests" />
