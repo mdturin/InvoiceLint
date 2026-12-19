@@ -1,3 +1,4 @@
+using InvoiceLint.Pdf;
 using InvoiceLint.Pipeline;
 using InvoiceLint.Rules;
 using Saxon.Api;
@@ -68,12 +69,49 @@ public sealed class InvoiceValidator
         return collected.Length > limit ? TooLarge() : Validate(collected.ToArray());
     }
 
+    /// <summary>
+    /// Validates an invoice: UBL or CII XML, or a ZUGFeRD / Factur-X PDF when
+    /// <see cref="InvoiceValidatorOptions.PdfAttachmentReader"/> is set. A PDF gives the same result
+    /// as its embedded XML would.
+    /// </summary>
     public ValidationResult Validate(byte[] xml)
     {
         ArgumentNullException.ThrowIfNull(xml);
         if (xml.Length > _options.MaxInputBytes)
             return TooLarge();
+        return PdfInput.IsPdf(xml) ? ValidatePdf(xml) : ValidateXml(xml);
+    }
 
+    private ValidationResult ValidatePdf(byte[] pdf)
+    {
+        if (_options.PdfAttachmentReader is not { } reader)
+        {
+            return Rejected("PDF_READER_MISSING",
+                "This is a PDF. To validate the invoice XML embedded in a ZUGFeRD / Factur-X PDF, add the "
+                + "Mdturin.InvoiceLint.Pdf.PdfPig package and set InvoiceValidatorOptions.PdfAttachmentReader.");
+        }
+
+        IReadOnlyList<PdfAttachment> attachments;
+        try
+        {
+            attachments = reader.ReadAttachments(pdf)
+                ?? throw new PdfAttachmentReadException($"{reader.GetType().Name} returned no attachment list.");
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            // A reader should only throw PdfAttachmentReadException, but a PDF is untrusted input and
+            // readers can be third-party code: whatever goes wrong must become a finding, not an exception.
+            return Rejected("PDF_UNREADABLE", $"The PDF cannot be read: {ex.Message}");
+        }
+
+        var invoice = PdfInput.SelectInvoice(attachments);
+        if (invoice is null)
+            return Rejected("PDF_NO_INVOICE", PdfInput.NoInvoiceMessage(attachments));
+        return invoice.Content.Length > _options.MaxInputBytes ? TooLarge() : ValidateXml(invoice.Content);
+    }
+
+    private ValidationResult ValidateXml(byte[] xml)
+    {
         try
         {
             return Run(xml);

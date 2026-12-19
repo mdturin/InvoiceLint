@@ -16,8 +16,11 @@ It includes third-party material:
 It depends on SaxonCS-HE by Saxonica Ltd, licensed under the Mozilla Public License 2.0.
 https://www.saxonica.com/
 
+The Mdturin.InvoiceLint.Pdf.PdfPig package depends on PdfPig, licensed under the Apache License,
+Version 2.0. https://github.com/UglyToad/PdfPig
+
 The InvoiceLint.Cli tool package bundles SaxonCS-HE and its dependencies (among them
-System.CommandLine, NLog, NSec/libsodium, AngleSharp and XmlResolver) unmodified; each
+System.CommandLine, PdfPig, NLog, NSec/libsodium, AngleSharp and XmlResolver) unmodified; each
 remains under its own licence, available from its NuGet package.
 
 InvoiceLint is not affiliated with or endorsed by KoSIT. Results mirror the KoSIT XRechnung rules;

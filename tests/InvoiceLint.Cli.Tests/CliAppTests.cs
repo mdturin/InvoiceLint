@@ -48,6 +48,24 @@ public class CliAppTests
     }
 
     [Fact]
+    public async Task Validate_ZugferdPdf_ValidatesTheEmbeddedCii()
+    {
+        var cii = File.ReadAllBytes(Path.Combine(Root, "tests", "corpus", "kosit", "business-cases", "standard", "01.01a-INVOICE_uncefact.xml"));
+        var pdf = Path.Combine(Directory.CreateTempSubdirectory("invoicelint-cli-").FullName, "invoice.pdf");
+        File.WriteAllBytes(pdf, InvoiceLint.Pdf.Tests.TestPdf.With(new InvoiceLint.Pdf.Tests.TestPdf.File("factur-x.xml", cii, Compress: true)));
+
+        var (exit, output, error) = await Run("validate", pdf);
+
+        // The CLI read the PDF and validated the embedded CII. The verdict itself is asserted in
+        // Core.Tests and Pdf.Tests: CII validated in parallel with another validator can be
+        // wrongly rejected here (#10).
+        Assert.NotEqual(2, exit);
+        Assert.Contains("EN16931 XRechnung (CII)", output);
+        Assert.DoesNotContain("PDF_", output);
+        Assert.Empty(error);
+    }
+
+    [Fact]
     public async Task Validate_Json_IsParseableAndHasFindings()
     {
         var (exit, output, _) = await Run("validate", NoBuyerReference, "--format", "json");

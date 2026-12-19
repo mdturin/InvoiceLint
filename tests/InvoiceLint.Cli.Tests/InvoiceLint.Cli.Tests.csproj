@@ -10,6 +10,9 @@
     <ProjectReference Include="..\..\src\InvoiceLint.Cli\InvoiceLint.Cli.csproj" />
   </ItemGroup>
   <ItemGroup>
+    <Compile Include="..\InvoiceLint.Pdf.Tests\TestPdf.cs" Link="TestPdf.cs" />
+  </ItemGroup>
+  <ItemGroup>
     <Using Include="Xunit" />
   </ItemGroup>
 </Project>

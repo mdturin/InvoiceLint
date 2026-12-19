@@ -20,6 +20,7 @@ jobs:
       - run: dotnet build InvoiceLint.slnx -c Release --no-restore
       - run: dotnet test --project tests/InvoiceLint.Core.Tests -c Release --no-build
       - run: dotnet test --project tests/InvoiceLint.Cli.Tests -c Release --no-build
+      - run: dotnet test --project tests/InvoiceLint.Pdf.Tests -c Release --no-build
       - name: Benchmark smoke run
         run: dotnet run -c Release --no-build --project bench/InvoiceLint.Benchmarks -- --filter '*' --job Dry
 

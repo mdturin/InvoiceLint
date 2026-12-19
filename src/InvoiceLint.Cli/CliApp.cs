@@ -5,6 +5,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
 using InvoiceLint.Hints;
+using InvoiceLint.Pdf.PdfPig;
 using InvoiceLint.Rules;
 
 namespace InvoiceLint.Cli;
@@ -38,7 +39,7 @@ public static partial class CliApp
 
     private static RootCommand BuildCommand(TextWriter stdout, TextWriter stderr)
     {
-        var files = new Argument<FileInfo[]>("files") { Description = "Invoice XML files (UBL or CII).", Arity = ArgumentArity.OneOrMore };
+        var files = new Argument<FileInfo[]>("files") { Description = "Invoice files: XML (UBL or CII) or ZUGFeRD / Factur-X PDF.", Arity = ArgumentArity.OneOrMore };
         var format = new Option<string>("--format") { Description = "Output format.", DefaultValueFactory = _ => "text" };
         format.AcceptOnlyFromAmong("text", "json");
         var reportDir = new Option<DirectoryInfo?>("--report-dir") { Description = "Write a KoSIT-style report (<name>-report.xml) per file into this directory." };
@@ -69,7 +70,8 @@ public static partial class CliApp
     private static async Task<int> ValidateAsync(
         FileInfo[] files, string format, DirectoryInfo? reportDir, TextWriter stdout, TextWriter stderr, CancellationToken ct)
     {
-        var validator = new InvoiceValidator();
+        // The CLI is the composition root: it picks the PDF library; Core only knows IPdfAttachmentReader.
+        var validator = new InvoiceValidator(new InvoiceValidatorOptions { PdfAttachmentReader = new PdfPigAttachmentReader() });
         var results = new List<(FileInfo File, ValidationResult Result)>();
         var hadFileError = false;
 
