@@ -45,3 +45,37 @@ passes after it. Validating in parallel, with one shared validator or with many,
 affected.
 
 Whether this is related to the access violation above is unknown.
+
+## Report without a verdict when validators start in a race (found and fixed 19 Dec 2026, #10)
+
+**What happened.** A CLI test for a ZUGFeRD PDF sometimes failed: a valid CII invoice was
+rejected with only an information finding. The KoSIT report had every validation step, all
+valid, but no `rep:assessment` and no HTML part. The `acceptMatch` found nothing, so the invoice
+was rejected silently. The same happens with plain XML and with UBL: it has nothing to do with PDF
+or CII.
+
+**What we know.** It needs a cold process and two validators. If the second one starts its first
+validation 100 to 400 ms after the first one, while the first is still compiling its rules,
+about 30 to 70 % of cold processes fail (24 of 60 in the probe). If the first validation is
+already done, or the two start together, it did not happen. Measured: UBL then UBL at 200 ms,
+7 of 10 processes; UBL then CII at 100 or 200 ms, 10 of 40; over all mixes, 24 of 60. The missing part comes from one
+`xsl:apply-templates ... mode="assessment"` on a document node in `default-report.xsl`, which
+relies on Saxon's built-in template rules. It is the same family as the scenario-match race
+above: SaxonCS's one-time static setup is not thread-safe.
+
+**What we changed.**
+
+- The first validator in a process now validates a tiny non-invoice (`<setup/>`) under the
+  construction lock instead of only evaluating the scenario matches. That also runs
+  `default-report.xsl` once. Probe: 0 of 60 cold processes failed after the change. Measured on
+  one machine: the first constructor takes about 255 ms longer and the first validation about
+  260 ms less, because the report stylesheet is then already compiled.
+- If that setup cannot run (a custom rule pack without `default-report.xsl`, say), the
+  constructor still succeeds, as before, and does only the scenario-match part; the next validator
+  tries again, and validating reports the broken pack as `PROCESSING_ERROR`.
+- A report without `rep:assessment` now gives a `PROCESSING_ERROR` finding, so this kind of
+  failure can never again be a silent reject.
+- Tests: `SecondValidatorStartingWhileTheFirstCompiles_AcceptsAValidInvoice` runs
+  `InvoiceLint.ConcurrencyProbe --staggered` in six cold processes (it failed before the fix),
+  and `Validate_ReportWithoutAssessment_RejectedWithProcessingError` covers the new finding.
+

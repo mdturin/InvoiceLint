@@ -75,6 +75,43 @@ public class ReviewFindingsTests
         Assert.True(result.IsAccepted);
     }
 
+    // #10: a report without rep:assessment must not be a silent reject.
+    [Fact]
+    public void Validate_ReportWithoutAssessment_RejectedWithProcessingError()
+    {
+        var pack = CopyOfDefaultPack(out var root);
+        var report = Path.Combine(root, "resources", "default-report.xsl");
+        var xsl = File.ReadAllText(report);
+        var withoutAssessment = System.Text.RegularExpressions.Regex.Replace(
+            xsl, @"<xsl:apply-templates select=""\$report-without-assessment"" mode=""assessment""\s*/>", "");
+        Assert.NotEqual(xsl, withoutAssessment);
+        File.WriteAllText(report, withoutAssessment);
+        var validator = new InvoiceValidator(new InvoiceValidatorOptions { RulePack = pack });
+
+        var result = validator.Validate(TestInvoices.UblSample());
+
+        Assert.False(result.IsAccepted);
+        var finding = Assert.Single(result.Findings, f => f.Code == "PROCESSING_ERROR");
+        Assert.Equal(FindingSource.Processing, finding.Source);
+        Assert.Contains("assessment", finding.Message);
+    }
+
+    // #10 review: the constructor's one-time setup runs the no-scenario report; a pack without it
+    // must still construct, as before, and report the problem when validating.
+    [Fact]
+    public void Constructor_PackWithoutDefaultReport_DoesNotThrowAndValidationReportsIt()
+    {
+        var pack = CopyOfDefaultPack(out var root);
+        File.Delete(Path.Combine(root, "resources", "default-report.xsl"));
+        InvoiceValidator.ForgetSaxonSetUpForTests(); // so this constructor runs the setup, whatever ran before
+
+        var validator = new InvoiceValidator(new InvoiceValidatorOptions { RulePack = pack });
+        var result = validator.Validate(TestInvoices.UblSample());
+
+        Assert.False(result.IsAccepted);
+        Assert.Contains(result.Findings, f => f.Code == "PROCESSING_ERROR");
+    }
+
     // Finding 4: deep nesting is rejected early instead of burning CPU.
     [Fact]
     public void Validate_DeeplyNested_RejectedAsTooDeep()

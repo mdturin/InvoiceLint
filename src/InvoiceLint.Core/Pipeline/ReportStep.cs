@@ -35,6 +35,22 @@ internal sealed class ReportStep
         return destination.XdmNode;
     }
 
+    /// <summary>True when the report has its <c>rep:report/rep:assessment</c>, the part that holds the verdict.</summary>
+    public static bool HasAssessment(XdmNode report) =>
+        Child(report, "report") is { } root && Child(root, "assessment") is not null;
+
+    private static XdmNode? Child(XdmNode parent, string localName)
+    {
+        using var children = parent.EnumerateAxis(XdmAxis.Child);
+        while (children.MoveNext())
+        {
+            var child = children.Current;
+            if (child.NodeKind == XdmNodeKind.Element && child.NodeName.LocalName == localName && child.NodeName.Uri == RepNs)
+                return child;
+        }
+        return null;
+    }
+
     public bool IsAccepted(XdmNode report, Scenario? scenario)
     {
         if (scenario is null)
