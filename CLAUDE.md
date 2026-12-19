@@ -30,6 +30,10 @@ dotnet run --project tools/InvoiceLint.Mutator -- tests/corpus/mutations.json te
 # Benchmarks (CI runs the Dry job as a smoke test)
 dotnet run -c Release --project bench/InvoiceLint.Benchmarks -- --filter '*' --job Dry
 
+# Container image of the API (needs Docker to run, not to build), then its smoke test
+dotnet publish src/InvoiceLint.Api -c Release -t:PublishContainer -p ContainerImageTag=dev
+docker run -d -p 8080:8080 mdturin/invoicelint:dev && scripts/container-smoke.sh http://localhost:8080
+
 # Run the CLI from source
 dotnet run --project src/InvoiceLint.Cli -- validate invoice.xml [--format json] [--report-dir out]
 dotnet run --project src/InvoiceLint.Cli -- explain BR-DE-15
@@ -68,6 +72,6 @@ Corpus: `tests/corpus/kosit` is the vendored KoSIT test suite (don't edit). `tes
 
 ## CI / release
 
-`.github/workflows/ci.yml`: `build-test` (Core + CLI tests, benchmark dry run) and `parity` (Java 21, KoSIT oracle, Parity tests). `release.yml` runs on `v*` tags; the tag must match `<Version>` in `Directory.Build.props` or the release fails.
+`.github/workflows/ci.yml`: `build-test` (all test projects, benchmark dry run), `container` (builds the API image, runs it read-only, `scripts/container-smoke.sh`) and `parity` (Java 21, KoSIT oracle, Parity tests). `release.yml` runs on `v*` tags; the tag must match `<Version>` in `Directory.Build.props` or the release fails. Its `image` job then pushes `ghcr.io/mdturin/invoicelint` per architecture, smoke-tests each pushed image, and joins them with `docker buildx imagetools create` (not the SDK's multi-RID publish, which truncates labels: ADR 0005). The image base is `noble-chiseled-extra`: SaxonCS needs ICU, so never switch to `InvariantGlobalization`.
 
 Docs to update alongside behavior changes: `CHANGELOG.md` (Keep a Changelog), ADRs in `docs/adr`, `docs/known-issues.md`. `docs/` and the changelog are history and are intentionally not rewritten by `update-rules.sh`.

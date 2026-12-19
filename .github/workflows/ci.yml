@@ -25,6 +25,20 @@ jobs:
       - name: Benchmark smoke run
         run: dotnet run -c Release --no-build --project bench/InvoiceLint.Benchmarks -- --filter '*' --job Dry
 
+  container:
+    name: container image
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet publish src/InvoiceLint.Api -c Release -t:PublishContainer -p ContainerImageTag=ci
+      - run: docker run -d --name invoicelint --read-only --tmpfs /tmp -p 8080:8080 mdturin/invoicelint:ci
+      - run: scripts/container-smoke.sh http://localhost:8080
+      - if: failure()
+        run: docker logs invoicelint
+
   parity:
     name: parity (KoSIT validator 1.6.3)
     runs-on: ubuntu-latest

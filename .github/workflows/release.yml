@@ -42,3 +42,41 @@ jobs:
         env:
           NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
         run: dotnet nuget push "out/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate
+
+  image:
+    name: container image
+    needs: release
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - uses: docker/setup-qemu-action@v3 # runs the arm64 image for its smoke test
+      - name: Log in to GitHub Container Registry
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: echo "$GH_TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+      - name: Push, smoke-test and tag ghcr.io/mdturin/invoicelint (linux-x64 and linux-arm64)
+        # One publish per architecture, then one tag for both. The SDK's own multi-RID publish
+        # (ContainerRuntimeIdentifiers) cuts every label value at the first ':' (SDK 10.0.401).
+        # The pushed images are pulled back and tested before <version> and latest point at them.
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          image=ghcr.io/mdturin/invoicelint
+          port=8080
+          for target in linux-x64:linux/amd64 linux-arm64:linux/arm64; do
+            rid="${target%%:*}" platform="${target#*:}"
+            dotnet publish src/InvoiceLint.Api -c Release -t:PublishContainer \
+              -p ContainerRegistry=ghcr.io -p ContainerRuntimeIdentifier="$rid" -p ContainerImageTag="$version-$rid"
+            docker run -d --name "invoicelint-$rid" --platform "$platform" --read-only --tmpfs /tmp \
+              -p "$port:8080" "$image:$version-$rid"
+            scripts/container-smoke.sh "http://localhost:$port" || { docker logs "invoicelint-$rid"; exit 1; }
+            port=$((port + 1))
+          done
+          tags=(-t "$image:$version")
+          [[ "$version" == *-* ]] || tags+=(-t "$image:latest") # prereleases do not move latest
+          docker buildx imagetools create "${tags[@]}" "$image:$version-linux-x64" "$image:$version-linux-arm64"

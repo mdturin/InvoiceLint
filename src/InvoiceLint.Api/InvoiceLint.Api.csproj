@@ -3,6 +3,17 @@
     <IsPackable>false</IsPackable>
     <RootNamespace>InvoiceLint.Api</RootNamespace>
   </PropertyGroup>
+  <!-- Container image (dotnet publish -t:PublishContainer), see docs/adr/0005-container-image.md. -->
+  <PropertyGroup Label="Container">
+    <ContainerRepository>mdturin/invoicelint</ContainerRepository>
+    <!-- "-extra" has ICU: SaxonCS needs real cultures, invariant globalization crashes at startup. -->
+    <ContainerFamily>noble-chiseled-extra</ContainerFamily>
+    <Description>HTTP API that validates German XRechnung e-invoices (UBL, CII) with the KoSIT rules.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <!-- Links the GitHub Container Registry package to the repository. -->
+    <ContainerLabel Include="org.opencontainers.image.source" Value="$(RepositoryUrl)" />
+  </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="InvoiceLint.Api.Tests" />
   </ItemGroup>
