@@ -11,6 +11,9 @@
   <ItemGroup>
     <EmbeddedResource Include="..\..\rules\xrechnung-3.0.2-validator-configuration-2026-08-31.zip" LogicalName="InvoiceLint.RulePack.zip" />
     <EmbeddedResource Include="Hints\hints.en.json" LogicalName="InvoiceLint.Hints.en.json" WithCulture="false" />
+    <!-- Validated once per process while the first validator is built, to finish SaxonCS's setup (#10). -->
+    <EmbeddedResource Include="..\..\tests\corpus\kosit\business-cases\standard\01.01a-INVOICE_ubl.xml" LogicalName="InvoiceLint.Setup.ubl.xml" />
+    <EmbeddedResource Include="..\..\tests\corpus\kosit\business-cases\standard\01.01a-INVOICE_uncefact.xml" LogicalName="InvoiceLint.Setup.cii.xml" />
   </ItemGroup>
   <ItemGroup>
     <InternalsVisibleTo Include="InvoiceLint.Core.Tests" />

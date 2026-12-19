@@ -19,6 +19,14 @@ All notable changes to this project are documented here. The format follows
 - HTTP API (#5): `src/InvoiceLint.Api`, `POST /validate` (invoice XML in, result JSON out),
   `GET /health`; 400 for an empty or non-XML body, 413 above `InvoiceLint:MaxInputBytes`.
 
+### Fixed
+
+- A valid invoice could be rejected when several validators started at the same time in a cold
+  process: the KoSIT report lost its `rep:assessment`, or a Schematron stylesheet compiled or ran
+  wrongly (#10). The first validator in a process now validates a non-invoice and a sample UBL
+  and CII invoice while it is built (about 1 s more at startup for single-syntax apps), and a
+  report without an assessment always gives a `PROCESSING_ERROR` finding.
+
 ### Changed
 
 - Input starting with `%PDF-` now gets `PDF_*` findings instead of an XML well-formedness error.

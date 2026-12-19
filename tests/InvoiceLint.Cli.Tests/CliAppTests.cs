@@ -48,7 +48,7 @@ public class CliAppTests
     }
 
     [Fact]
-    public async Task Validate_ZugferdPdf_ValidatesTheEmbeddedCii()
+    public async Task Validate_ZugferdPdf_Exit0AndAcceptedAsCii()
     {
         var cii = File.ReadAllBytes(Path.Combine(Root, "tests", "corpus", "kosit", "business-cases", "standard", "01.01a-INVOICE_uncefact.xml"));
         var pdf = Path.Combine(Directory.CreateTempSubdirectory("invoicelint-cli-").FullName, "invoice.pdf");
@@ -56,13 +56,19 @@ public class CliAppTests
 
         var (exit, output, error) = await Run("validate", pdf);
 
-        // The CLI read the PDF and validated the embedded CII. The verdict itself is asserted in
-        // Core.Tests and Pdf.Tests: CII validated in parallel with another validator can be
-        // wrongly rejected here (#10).
-        Assert.NotEqual(2, exit);
+        Assert.True(exit == 0, $"exit {exit}\n{output}\n{error}");
+        Assert.Contains("ACCEPTED", output);
         Assert.Contains("EN16931 XRechnung (CII)", output);
-        Assert.DoesNotContain("PDF_", output);
-        Assert.Empty(error);
+    }
+
+    // #10: this CLI test runs in parallel with CliReportNameTests, so two validators race in one process.
+    [Fact]
+    public async Task Validate_CiiXml_Exit0AndAccepted()
+    {
+        var (exit, output, error) = await Run("validate", Path.Combine(Root, "tests", "corpus", "kosit", "business-cases", "standard", "01.01a-INVOICE_uncefact.xml"));
+
+        Assert.True(exit == 0, $"exit {exit}\n{output}\n{error}");
+        Assert.Contains("ACCEPTED", output);
     }
 
     [Fact]

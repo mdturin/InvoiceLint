@@ -21,10 +21,13 @@ public sealed class InvoiceValidator
     private readonly ReportStep _report;
     private readonly FindingReader _findings;
 
-    // SaxonCS's one-time static setup is not thread-safe: processors that compile XPath at the
-    // same moment in a cold process can compile an expression wrongly, for good (a valid invoice
-    // then matches no scenario). So validators are built one at a time, and the first one in the
-    // process evaluates every scenario match once, which completes that setup.
+    // SaxonCS's one-time static setup is not thread-safe. In a cold process, processors that
+    // compile XPath at the same moment can compile an expression wrongly, for good (a valid invoice
+    // then matches no scenario), and a report stylesheet run for the first time while another
+    // validator compiles can lose its rep:assessment, and Schematron run for the first time by
+    // many validators at once can give wrong results (#10). So validators are built one at a time,
+    // and the first one in the process validates a non-invoice and a sample UBL and CII invoice,
+    // which runs every pipeline step once and completes the setup (docs/known-issues.md).
     private static readonly Lock ConstructionLock = new();
     private static bool _saxonSetUp;
 
@@ -41,11 +44,48 @@ public sealed class InvoiceValidator
             _report = new ReportStep(_processor, _cache);
             _findings = new FindingReader(_processor);
             if (!_saxonSetUp)
-            {
-                _catalog.Match(_processor.NewDocumentBuilder().Build(new StringReader("<setup/>")));
-                _saxonSetUp = true;
-            }
+                _saxonSetUp = SetUpSaxon();
         }
+    }
+
+    /// <summary>Runs once per process, under <see cref="ConstructionLock"/>. False when the rule pack could not be run.</summary>
+    private bool SetUpSaxon()
+    {
+        try
+        {
+            // A non-invoice runs the scenario matches and the no-scenario report; a sample UBL and CII
+            // invoice run the schema, Schematron and report steps of both syntaxes, so Saxon's
+            // one-time setup is done before validators run in parallel.
+            Run("<setup/>"u8.ToArray());
+            foreach (var sample in SetupSamples)
+                Run(sample);
+            return true;
+        }
+        catch (Exception ex) when (ex is SaxonApiException or RuleProcessingException)
+        {
+            // A broken rule pack (for example no default-report.xsl) must not break construction;
+            // Validate reports it as PROCESSING_ERROR. Do the scenario-match part of the setup and
+            // let the next validator try the rest.
+            _catalog.Match(_processor.NewDocumentBuilder().Build(new StringReader("<setup/>")));
+            return false;
+        }
+    }
+
+    private static IEnumerable<byte[]> SetupSamples =>
+        new[] { "InvoiceLint.Setup.ubl.xml", "InvoiceLint.Setup.cii.xml" }.Select(name =>
+        {
+            using var stream = typeof(InvoiceValidator).Assembly.GetManifestResourceStream(name)
+                ?? throw new InvalidOperationException($"Embedded resource {name} is missing.");
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
+        });
+
+    /// <summary>Tests only: makes the next constructor run the one-time setup again (harmless in a warm process).</summary>
+    internal static void ForgetSaxonSetUpForTests()
+    {
+        lock (ConstructionLock)
+            _saxonSetUp = false;
     }
 
     /// <summary>Compiles every stylesheet up front, so the first validation is not slow.</summary>
@@ -164,6 +204,13 @@ public sealed class InvoiceValidator
         // KoSIT puts a processing error only into the report's HTML explanation, never into a message.
         if (processingError is not null)
             findings = [.. findings, ProcessingFinding("PROCESSING_ERROR", processingError)];
+        // Without an assessment there is no verdict, so the result is a reject; never let that be silent (#10).
+        if (!ReportStep.HasAssessment(report))
+        {
+            findings = [.. findings, ProcessingFinding("PROCESSING_ERROR",
+                "The validation report has no assessment (rep:assessment), so no verdict could be made. "
+                + "Please report this at https://github.com/mdturin/InvoiceLint/issues.")];
+        }
         return new ValidationResult(
             _report.IsAccepted(report, scenario),
             scenario?.Name,
