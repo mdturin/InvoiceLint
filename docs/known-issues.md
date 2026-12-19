@@ -63,13 +63,25 @@ already done, or the two start together, it did not happen. Measured: UBL then U
 relies on Saxon's built-in template rules. It is the same family as the scenario-match race
 above: SaxonCS's one-time static setup is not thread-safe.
 
+**A second form, found on Linux CI the same day.** When 16 or 32 validators run their first
+validation at the same moment in a cold process, a Schematron stylesheet can compile or run
+wrongly: valid invoices got BR-06 / BR-08 errors, or `PROCESSING_ERROR` with "required item type
+… element(Q{…}report), but the supplied expression … delivers items of type element(Q{…}report)"
+(the same type on both sides). Measured in a Linux container with 4 CPUs: 3 of 40 cold processes
+on the old code (16 validators), 1 of 30 with only the report warmed up (32 validators).
+
 **What we changed.**
 
-- The first validator in a process now validates a tiny non-invoice (`<setup/>`) under the
-  construction lock instead of only evaluating the scenario matches. That also runs
-  `default-report.xsl` once. Probe: 0 of 60 cold processes failed after the change. Measured on
-  one machine: the first constructor takes about 255 ms longer and the first validation about
-  260 ms less, because the report stylesheet is then already compiled.
+- The first validator in a process now validates, under the construction lock, a tiny
+  non-invoice (`<setup/>`) and a sample UBL and CII invoice (the KoSIT 01.01a cases, embedded in
+  the assembly). That runs the scenario matches, schema, Schematron and report steps of both
+  syntaxes once before anything runs in parallel. Results: the staggered probe 0 of 30 on
+  Windows (UBL and CII, 100–300 ms); 32 parallel validators 0 of 90 on Linux and 0 of 10 on
+  Windows. (Warming only the report, a first attempt, already gave 0 of 60 on the staggered
+  probe but still 1 of 30 with 32 parallel validators.)
+- Cost, measured on one Windows machine: the first validator takes about 2.5 s to build instead
+  of 0.2 s, and its first UBL or CII validation then takes about 20 ms instead of 1.4 s. An app
+  that validates only one syntax pays about 1 s more at startup; later validators are unaffected.
 - If that setup cannot run (a custom rule pack without `default-report.xsl`, say), the
   constructor still succeeds, as before, and does only the scenario-match part; the next validator
   tries again, and validating reports the broken pack as `PROCESSING_ERROR`.

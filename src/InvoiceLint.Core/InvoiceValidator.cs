@@ -24,10 +24,10 @@ public sealed class InvoiceValidator
     // SaxonCS's one-time static setup is not thread-safe. In a cold process, processors that
     // compile XPath at the same moment can compile an expression wrongly, for good (a valid invoice
     // then matches no scenario), and a report stylesheet run for the first time while another
-    // validator compiles can lose its rep:assessment (#10). So validators are built one at a time,
-    // and the first one in the process validates a tiny non-invoice: that evaluates every scenario
-    // match and runs the report stylesheet once, which completes the setup
-    // (docs/known-issues.md).
+    // validator compiles can lose its rep:assessment, and Schematron run for the first time by
+    // many validators at once can give wrong results (#10). So validators are built one at a time,
+    // and the first one in the process validates a non-invoice and a sample UBL and CII invoice,
+    // which runs every pipeline step once and completes the setup (docs/known-issues.md).
     private static readonly Lock ConstructionLock = new();
     private static bool _saxonSetUp;
 
@@ -53,7 +53,12 @@ public sealed class InvoiceValidator
     {
         try
         {
+            // A non-invoice runs the scenario matches and the no-scenario report; a sample UBL and CII
+            // invoice run the schema, Schematron and report steps of both syntaxes, so Saxon's
+            // one-time setup is done before validators run in parallel.
             Run("<setup/>"u8.ToArray());
+            foreach (var sample in SetupSamples)
+                Run(sample);
             return true;
         }
         catch (Exception ex) when (ex is SaxonApiException or RuleProcessingException)
@@ -65,6 +70,16 @@ public sealed class InvoiceValidator
             return false;
         }
     }
+
+    private static IEnumerable<byte[]> SetupSamples =>
+        new[] { "InvoiceLint.Setup.ubl.xml", "InvoiceLint.Setup.cii.xml" }.Select(name =>
+        {
+            using var stream = typeof(InvoiceValidator).Assembly.GetManifestResourceStream(name)
+                ?? throw new InvalidOperationException($"Embedded resource {name} is missing.");
+            using var buffer = new MemoryStream();
+            stream.CopyTo(buffer);
+            return buffer.ToArray();
+        });
 
     /// <summary>Tests only: makes the next constructor run the one-time setup again (harmless in a warm process).</summary>
     internal static void ForgetSaxonSetUpForTests()

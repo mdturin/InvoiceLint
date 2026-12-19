@@ -21,10 +21,11 @@ All notable changes to this project are documented here. The format follows
 
 ### Fixed
 
-- A valid invoice could be rejected without an error finding when a second validator started
-  while the first one in a cold process was still compiling its rules: the KoSIT report lost its
-  `rep:assessment` (#10). The first validator now runs the report stylesheet once while it is
-  set up, and a report without an assessment always gives a `PROCESSING_ERROR` finding.
+- A valid invoice could be rejected when several validators started at the same time in a cold
+  process: the KoSIT report lost its `rep:assessment`, or a Schematron stylesheet compiled or ran
+  wrongly (#10). The first validator in a process now validates a non-invoice and a sample UBL
+  and CII invoice while it is built (about 1 s more at startup for single-syntax apps), and a
+  report without an assessment always gives a `PROCESSING_ERROR` finding.
 
 ### Changed
 
