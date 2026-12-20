@@ -6,6 +6,8 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-20
+
 ### Changed
 
 - **Breaking:** `IPdfAttachmentReader` is lazy (#9). `Open(byte[] pdf, int maxDecodedBytes)`
@@ -102,7 +104,8 @@ First release on nuget.org. Validation behaviour is the same as 0.1.0.
 - Hardened input handling: DTDs prohibited, 10 MiB default size limit, nesting limited to 256
   levels, no external resolution; corrupted input is rejected, never thrown.
 
-[Unreleased]: https://github.com/mdturin/InvoiceLint/compare/v0.2.0...HEAD
+[Unreleased]: https://github.com/mdturin/InvoiceLint/compare/v0.3.0...HEAD
+[0.3.0]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.3.0
 [0.2.0]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.2.0
 [0.1.1]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.1
 [0.1.0]: https://github.com/mdturin/InvoiceLint/releases/tag/v0.1.0
