@@ -35,6 +35,13 @@ crash dump next to the log. Two one-hour runs on Windows 11, x64, 20 logical CPU
 "Changed results" counts a validation whose verdict or number of findings differs from the
 first validation of the same file in that process.
 
+The same probe then ran for one hour on GitHub's Linux runner (Ubuntu 26.04, x64, 4 CPUs,
+runtime 10.0.16) in `both` mode: 4 processes, each with one validating thread and one `xpath`
+thread. 557,832 operations, 0 crashes, 0 changed results. A first Linux run on the same day was
+killed after 33 minutes, out of memory: the `xpath` mode then kept one Saxon `Processor` per
+process, and Saxon keeps about 1 KB for every XPath it compiles (see the next section). The probe
+now gives each thread its own `Processor` and replaces it every 500 invoices.
+
 **The unverifiable dependencies.** Their IL calls `Unsafe` in four places, and none of them can
 read outside an object on this runtime:
 
@@ -52,10 +59,32 @@ checking again after a major .NET update.
 
 **Still open.** The crash did not come back, and the dependencies show no likely cause, so the
 best guess is a runtime (JIT or GC) issue in 10.0.12 on that machine. That cannot be reported
-upstream without a reproduction. A Linux x64 run of the same probe is still to do: the manual
-workflow `.github/workflows/stress.yml` runs it on GitHub's runner. If you see an
+upstream without a reproduction. The manual workflow `.github/workflows/stress.yml` runs the
+probe on GitHub's Linux runner again whenever needed. If you see an
 `AccessViolationException`, please open an issue with the stack trace, OS and `dotnet --info`,
 and the crash dump if you have one (`DOTNET_DbgEnableMiniDump=1`).
+
+## SaxonCS keeps memory for every absolute XPath it compiles (found 20 Dec 2026, #8)
+
+**What happened.** The first Linux stress run (above) was killed after 33 minutes. Its `xpath`
+workers grew by about 2.5 GB a minute; on Windows one grew from 1.5 to 9.3 GB in 3.5 minutes.
+
+**What we know.** In SaxonCS-HE 13.1.0 (the latest on NuGet), each compilation of an XPath that
+starts with `/` adds 4 entries to the `Processor`'s type cache (`Configuration.typeHierarchy`).
+Their keys pair `node()` with a new `(jnode(...)|document-node())` choice type each time, and
+that type does not compare equal to the one from the previous compilation, so the cache never
+finds an old entry. About 1 KB stays for every compilation for as long as the `Processor` lives:
+100,000 compilations keep about 97 MB. A new `XPathCompiler` per expression, one shared
+compiler, and `Compile` plus `Load` all grow the same way. Relative paths (`a/b`) and
+expressions such as `1 + 1` do not grow, and nor does compiling once and evaluating many times.
+
+**InvoiceLint is not affected.** Each `InvoiceValidator` has its own `Processor`, so the cache
+goes away with the validator, and it compiles its few XPaths once, when it is built. Validation
+itself compiles none (see `SvrlLocation` above). A validating worker stayed between 200 and
+330 MB over 49,225 validations.
+
+**If you use SaxonCS yourself:** compile an XPath once and reuse the `XPathExecutable`, or
+replace the `Processor` from time to time if you must compile many different absolute paths.
 
 ## SaxonCS one-time setup is not thread-safe (found and worked around 12 Dec 2026)
 
