@@ -239,6 +239,7 @@ dotnet test --solution InvoiceLint.slnx    # unit, CLI and parity tests
 **v0.1** validates XRechnung 3.0.2 (rule pack `xrechnung-3.0.2-2026-08-31`):
 UBL Invoice, UBL CreditNote and CII, plus the extension and CVD scenarios KoSIT defines.
 **v0.2** adds ZUGFeRD / Factur-X PDF input (the embedded XML is validated), an HTTP API and its container image.
+**v0.3** hardens PDF input: decompression is bounded by `MaxInputBytes`, deeply nested PDFs cannot crash the process, and a PDF that needs a password gets a clear finding.
 
 Not yet:
 
