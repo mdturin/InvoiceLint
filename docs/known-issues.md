@@ -22,8 +22,40 @@ which InvoiceLint then called once per finding to find its line number.
 walks the tree along KoSIT's `/Q{ns}name[n]` location paths instead. That takes the
 crash site off the hot path, and it is faster.
 
-**Still open.** The root cause is unknown. If you see an `AccessViolationException`,
-please open an issue with the stack trace, OS and `dotnet --info`.
+**Stress runs (20 Dec 2026, #8).** `tests/InvoiceLint.StressProbe` runs worker processes for a
+set time and counts how they exit; an access violation ends a worker, and the runtime writes a
+crash dump next to the log. Two one-hour runs on Windows 11, x64, 20 logical CPUs, runtime
+10.0.12, each with 4 processes of 2 threads, at the same time:
+
+| Run | What it does | Work done | Crashes | Changed results |
+|---|---|---|---|---|
+| `xpath` | The 12 Dec crash path: a new `XPathCompiler` and `EvaluateSingle` for each element of each KoSIT invoice (171 elements on average) | 277,972 invoices, about 48 million XPath compilations | 0 | n/a |
+| `validate`, `DOTNET_GCgen0size=0x100000` | One shared validator per process; a 1 MB gen0 forces a GC every few validations | 1,393,114 validations | 0 | 0 |
+
+"Changed results" counts a validation whose verdict or number of findings differs from the
+first validation of the same file in that process.
+
+**The unverifiable dependencies.** Their IL calls `Unsafe` in four places, and none of them can
+read outside an object on this runtime:
+
+- `Singulink.Enums`: `Unsafe.BitCast`, which throws if the two sizes differ, and
+  `Unsafe.As` from `ImmutableArray<TEnum>` to `ImmutableArray<TUnderlying>`, which the runtime
+  allows for enums.
+- `Singulink.Numerics.BigDecimal`: `Unsafe.As<decimal, DecimalData>`. Both are
+  `int, uint, ulong` in .NET 10.
+- `Singulink.Numerics.BigIntegerExtensions`: `Unsafe.As<uint[]>` on the value of
+  `BigInteger._bits`, read through reflection. In runtime 10.0.12 that field is still a
+  `uint[]`, and the code runs only for numbers larger than `UInt128`.
+
+A runtime that changes `BigInteger`'s private fields would break the last one, so it is worth
+checking again after a major .NET update.
+
+**Still open.** The crash did not come back, and the dependencies show no likely cause, so the
+best guess is a runtime (JIT or GC) issue in 10.0.12 on that machine. That cannot be reported
+upstream without a reproduction. A Linux x64 run of the same probe is still to do: the manual
+workflow `.github/workflows/stress.yml` runs it on GitHub's runner. If you see an
+`AccessViolationException`, please open an issue with the stack trace, OS and `dotnet --info`,
+and the crash dump if you have one (`DOTNET_DbgEnableMiniDump=1`).
 
 ## SaxonCS one-time setup is not thread-safe (found and worked around 12 Dec 2026)
 
