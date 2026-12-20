@@ -1,0 +1,47 @@
+name: Stress (SaxonCS access violation, #8)
+
+# Manual only: a long stress run of InvoiceLint.StressProbe on a Linux x64 runner, to tell a
+# Windows-only runtime issue from a library one. A worker that crashes leaves a crash dump,
+# which is uploaded as an artifact.
+on:
+  workflow_dispatch:
+    inputs:
+      minutes:
+        description: Minutes per run
+        default: "60"
+      mode:
+        description: validate, xpath or both
+        default: both
+      gen0size:
+        description: DOTNET_GCgen0size (hex, empty for the default); a small gen0 forces many GCs
+        default: ""
+
+permissions:
+  contents: read
+
+jobs:
+  stress:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-dotnet@v4
+        with:
+          global-json-file: global.json
+      - run: dotnet build tests/InvoiceLint.StressProbe -c Release
+      - name: Stress run
+        env:
+          GEN0SIZE: ${{ inputs.gen0size }}
+          MINUTES: ${{ inputs.minutes }}
+          MODE: ${{ inputs.mode }}
+        run: |
+          if [ -n "$GEN0SIZE" ]; then export DOTNET_GCgen0size="$GEN0SIZE"; fi
+          # The apphost, not `dotnet X.dll`: the driver starts its workers from its own process path.
+          tests/InvoiceLint.StressProbe/bin/Release/net10.0/InvoiceLint.StressProbe \
+            run "$(nproc)" "$MINUTES" 2 "$MODE" tests/corpus/kosit/business-cases/standard stress-out
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stress-out
+          path: stress-out
+          if-no-files-found: ignore

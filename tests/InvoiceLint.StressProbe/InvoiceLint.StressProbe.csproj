@@ -1,0 +1,10 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- Long stress runs for the rare AccessViolationException inside SaxonCS (#8); not part of the test suite. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\InvoiceLint.Core\InvoiceLint.Core.csproj" />
+  </ItemGroup>
+</Project>
