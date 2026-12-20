@@ -187,28 +187,31 @@ has two read-only tools:
 | `validate_invoice` | the invoice XML as text | `isAccepted`, `scenarioName`, `rulePackVersion` and the findings (`code`, `level`, `message`, `line`, `column`, `hint`), as structured content and as JSON text |
 | `explain_rule` | a rule code such as `BR-DE-15` | the plain-English hint for that rule |
 
-Build it once from a clone, then point your client at the DLL:
+It is published on NuGet as the .NET tool `Mdturin.InvoiceLint.Mcp` (from v0.4.0). With the
+.NET 10 SDK installed, `dnx` downloads and starts it, so there is nothing to install by hand:
 
 ```bash
-dotnet publish src/InvoiceLint.Mcp -c Release -o ~/invoicelint-mcp
-
 # Claude Code
-claude mcp add invoicelint -- dotnet ~/invoicelint-mcp/InvoiceLint.Mcp.dll
+claude mcp add invoicelint -- dnx Mdturin.InvoiceLint.Mcp --yes
 ```
 
 Claude Desktop (`claude_desktop_config.json`; in VS Code's `.vscode/mcp.json` the key is
-`servers` instead of `mcpServers`). Use the absolute path:
+`servers` instead of `mcpServers`):
 
 ```json
 {
   "mcpServers": {
     "invoicelint": {
-      "command": "dotnet",
-      "args": ["/home/you/invoicelint-mcp/InvoiceLint.Mcp.dll"]
+      "command": "dnx",
+      "args": ["Mdturin.InvoiceLint.Mcp", "--yes"]
     }
   }
 }
 ```
+
+Add `@<version>` to the package id (`Mdturin.InvoiceLint.Mcp@0.4.0`) to pin a version. From a
+clone instead: `dotnet publish src/InvoiceLint.Mcp -c Release -o ~/invoicelint-mcp`, then use
+`dotnet` as the command and the absolute path of `InvoiceLint.Mcp.dll` as the argument.
 
 The server compiles the rules when it starts (about 3 s), then answers a validation in tens of
 milliseconds. It logs to stderr only. Invoices up to 10 MiB are validated; a document that declares

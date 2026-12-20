@@ -26,6 +26,9 @@ jobs:
           dotnet pack src/InvoiceLint.Core -c Release --no-build -o out
           dotnet pack src/InvoiceLint.Pdf.PdfPig -c Release --no-build -o out
           dotnet pack src/InvoiceLint.Cli -c Release --no-build -o out
+          dotnet pack src/InvoiceLint.Mcp -c Release --no-build -o out
+      - name: Test the MCP server package (dnx)
+        run: scripts/mcp-package-test.sh out
       - name: Check the tag matches the package version
         run: |
           version="${GITHUB_REF_NAME#v}"

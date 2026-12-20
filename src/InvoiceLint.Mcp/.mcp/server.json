@@ -1,0 +1,23 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-10-17/server.schema.json",
+  "name": "io.github.mdturin/invoicelint",
+  "description": "Validate German XRechnung e-invoices (UBL, CII) with the official KoSIT rules, and explain rule findings.",
+  "version": "$(Version)",
+  "packages": [
+    {
+      "registryType": "nuget",
+      "registryBaseUrl": "https://api.nuget.org",
+      "identifier": "Mdturin.InvoiceLint.Mcp",
+      "version": "$(Version)",
+      "transport": {
+        "type": "stdio"
+      },
+      "packageArguments": [],
+      "environmentVariables": []
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/mdturin/InvoiceLint",
+    "source": "github"
+  }
+}

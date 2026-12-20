@@ -23,6 +23,10 @@ jobs:
       - run: dotnet test --project tests/InvoiceLint.Pdf.Tests -c Release --no-build
       - run: dotnet test --project tests/InvoiceLint.Api.Tests -c Release --no-build
       - run: dotnet test --project tests/InvoiceLint.Mcp.Tests -c Release --no-build
+      - name: MCP server package (dnx)
+        run: |
+          dotnet pack src/InvoiceLint.Mcp -c Release --no-build -o mcp-pkg
+          scripts/mcp-package-test.sh mcp-pkg
       - name: Benchmark smoke run
         run: dotnet run -c Release --no-build --project bench/InvoiceLint.Benchmarks -- --filter '*' --job Dry
 
