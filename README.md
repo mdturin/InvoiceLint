@@ -236,7 +236,7 @@ dotnet test --solution InvoiceLint.slnx    # unit, CLI and parity tests
 
 **v0.1** validates XRechnung 3.0.2 (rule pack `xrechnung-3.0.2-2026-08-31`):
 UBL Invoice, UBL CreditNote and CII, plus the extension and CVD scenarios KoSIT defines.
-**Unreleased:** ZUGFeRD / Factur-X PDF input (the embedded XML is validated), an HTTP API and its container image.
+**v0.2** adds ZUGFeRD / Factur-X PDF input (the embedded XML is validated), an HTTP API and its container image.
 
 Not yet:
 
