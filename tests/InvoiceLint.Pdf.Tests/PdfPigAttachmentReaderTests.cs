@@ -49,21 +49,16 @@ public class PdfPigAttachmentReaderTests : PdfAttachmentReaderContract
     }
 
     // PdfPig opens a copy of the PDF with an empty catalog appended (#16). These check that the
-    // copy still gives what the original holds.
+    // copy still gives what the original holds (encrypted PDFs: see the contract).
 
-    [Theory]
-    [InlineData("encrypted-rc4-128.pdf")]
-    [InlineData("encrypted-aes-128.pdf")]
-    [InlineData("encrypted-aes-256.pdf")]
-    [InlineData("encrypted-direct-dictionary.pdf")]
-    public void Open_EncryptedWithAnOwnerPasswordOnly_ReadsTheFile(string fixture)
+    // The message is InvoiceLint's own, so it says what to do whatever PdfPig's wording.
+    [Fact]
+    public void Open_NeedsAUserPassword_SaysWhatCanBeRead()
     {
-        var pdf = File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", fixture));
+        var ex = Assert.Throws<PdfAttachmentReadException>(() => CreateReader().Open(TestPdf.Fixture("encrypted-user-password.pdf"), 1024));
 
-        using var attachments = CreateReader().Open(pdf, 1024);
-
-        Assert.Equal(["factur-x.xml"], attachments.FileNames);
-        Assert.Equal("<invoice/>"u8.ToArray(), attachments.Read(0));
+        Assert.StartsWith("The PDF is encrypted", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("open without a password", ex.Message, StringComparison.Ordinal);
     }
 
     [Fact]

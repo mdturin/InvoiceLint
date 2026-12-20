@@ -90,6 +90,30 @@ public abstract class PdfAttachmentReaderContract
         Assert.Null(attachments.Read(0));
     }
 
+    // Encrypted PDFs (#17). The fixtures come from Fixtures/make_encrypted.py (pypdf).
+
+    [Theory]
+    [InlineData("encrypted-rc4-128.pdf")]
+    [InlineData("encrypted-aes-128.pdf")]
+    [InlineData("encrypted-aes-256.pdf")]
+    [InlineData("encrypted-direct-dictionary.pdf")]
+    public void Open_EncryptedWithAnOwnerPasswordOnly_ReadsTheFile(string fixture)
+    {
+        using var attachments = Open(TestPdf.Fixture(fixture));
+
+        Assert.Equal(["factur-x.xml"], attachments.FileNames);
+        Assert.Equal("<invoice/>"u8.ToArray(), attachments.Read(0));
+    }
+
+    [Fact]
+    public void Open_NeedsAUserPassword_ThrowsSayingItIsEncrypted()
+    {
+        var ex = Assert.Throws<PdfAttachmentReadException>(() => Open(TestPdf.Fixture("encrypted-user-password.pdf")));
+
+        Assert.Contains("encrypted", ex.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("password", ex.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     // Hostile PDFs (#9): a reader may not decompress more than the limit, whatever the PDF claims.
 
     [Fact]

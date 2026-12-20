@@ -1,6 +1,6 @@
 # ADR 0004: Read ZUGFeRD / Factur-X PDFs through a small port, with PdfPig behind it
 
-- Status: accepted, 19 Dec 2026; port made lazy and memory-bounded 20 Dec 2026 (#9); deep nesting survived 20 Dec 2026 (#16)
+- Status: accepted, 19 Dec 2026; port made lazy and memory-bounded 20 Dec 2026 (#9); deep nesting survived 20 Dec 2026 (#16); encrypted PDFs defined 20 Dec 2026 (#17)
 
 ## Context
 
@@ -109,6 +109,9 @@ so the choice should be cheap to change. XML-only users should not pay for a PDF
 - A PDF with bytes before the `%PDF-` header (allowed within the first 1024 bytes) is treated as
   XML and rejected as not well-formed.
 - Encrypted PDFs that need no password to open (owner password only: RC4-128, AES-128, AES-256,
-  and an `/Encrypt` dictionary written into the trailer) are read; the fixtures in
-  `tests/InvoiceLint.Pdf.Tests/Fixtures` come from `make_encrypted.py` (pypdf). One that needs a
-  user password becomes `PDF_UNREADABLE` with PdfPig's message; a clearer finding is #17.
+  and an `/Encrypt` dictionary written into the trailer) are read, and a KoSIT invoice in such a
+  PDF gets the same result as its XML. One that needs a user password becomes `PDF_UNREADABLE`
+  with InvoiceLint's own message (encrypted, what can be read, then PdfPig's detail), for any
+  `PdfDocumentEncryptedException` (#17). Both are in the contract tests; the fixtures in
+  `tests/InvoiceLint.Pdf.Tests/Fixtures` come from `make_encrypted.py` (pypdf). No password can be
+  passed in.

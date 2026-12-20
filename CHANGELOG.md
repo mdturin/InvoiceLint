@@ -30,6 +30,10 @@ All notable changes to this project are documented here. The format follows
   the PDF behind an empty decoy catalog, so PdfPig never walks those trees, and the invoice is read
   as usual. Arrays or dictionaries nested deeper than 256 still give `PDF_UNREADABLE`. Encrypted
   PDFs without a user password are still read (now tested with RC4 and AES files).
+- A PDF that needs a password to open gave PdfPig's raw message (#17). `PDF_UNREADABLE` now says
+  the PDF is encrypted and that only encrypted PDFs which open without a password (owner password
+  only) can be read. Those are validated like any other PDF; this is now in the contract tests,
+  with RC4, AES-128, AES-256 and a real KoSIT invoice.
 
 ## [0.2.0] - 2026-12-19
 

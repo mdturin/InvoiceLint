@@ -37,6 +37,35 @@ public class ZugferdValidationTests
         Assert.Equal("PDF_UNREADABLE", Assert.Single(result.Findings).Code);
     }
 
+    // Encrypted PDFs (#17).
+
+    [Fact]
+    public void Validate_EncryptedWithAnOwnerPasswordOnly_SameVerdictAndFindingsAsTheXml()
+    {
+        var xml = Cii("01.01a-INVOICE_uncefact.xml");
+
+        var fromPdf = Validator.Validate(TestPdf.Fixture("encrypted-kosit-invoice.pdf"));
+        var fromXml = Validator.Validate(xml);
+
+        Assert.True(fromPdf.IsAccepted);
+        Assert.Equal(fromXml.ScenarioName, fromPdf.ScenarioName);
+        Assert.Equal(
+            fromXml.Findings.Select(f => (f.Code, f.Severity, f.Line)),
+            fromPdf.Findings.Select(f => (f.Code, f.Severity, f.Line)));
+    }
+
+    [Fact]
+    public void Validate_NeedsAUserPassword_UnreadableSayingItIsEncrypted()
+    {
+        var result = Validator.Validate(TestPdf.Fixture("encrypted-user-password.pdf"));
+
+        Assert.False(result.IsAccepted);
+        var finding = Assert.Single(result.Findings);
+        Assert.Equal("PDF_UNREADABLE", finding.Code);
+        Assert.Contains("encrypted", finding.Message, StringComparison.OrdinalIgnoreCase);
+        Assert.Contains("password", finding.Message, StringComparison.OrdinalIgnoreCase);
+    }
+
     // Deeply nested PDFs (#16): the process must survive, and only what leads to the invoice counts.
 
     [Fact]
