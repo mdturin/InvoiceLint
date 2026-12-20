@@ -105,7 +105,9 @@ The embedded file is found by name (`factur-x.xml`, `zugferd-invoice.xml`, `xrec
 case-insensitive), or else it must be the PDF's only `.xml` attachment. Only the XML is validated:
 PDF/A-3 conformance and whether the visible PDF matches the XML are not checked. Without a reader,
 PDF input is rejected with `PDF_READER_MISSING`; an unreadable PDF gives `PDF_UNREADABLE`, and a PDF
-without invoice XML gives `PDF_NO_INVOICE`.
+without invoice XML gives `PDF_NO_INVOICE`. An encrypted PDF that opens without a password (only an
+owner password restricts editing or printing; RC4 and AES up to 256 bits) is validated like any
+other. One that needs a password to open gives `PDF_UNREADABLE`, saying it is encrypted.
 
 The core library depends only on the small `IPdfAttachmentReader` interface, so XML-only users
 don't pull in a PDF library, and the PDF library can be replaced
@@ -243,9 +245,9 @@ Not yet:
 - **PDF checks beyond the XML.** PDF/A-3 conformance and whether the visible PDF matches the
   embedded XML are not checked.
 - **Untrusted PDFs.** Decompression is bounded by `MaxInputBytes` and deeply nested PDFs cannot
-  crash the process, but PDFs that need a password give a raw library message
-  ([#17](https://github.com/mdturin/InvoiceLint/issues/17)), and CPU time is not limited; validate
-  untrusted PDFs in a process you can restart.
+  crash the process, but CPU time is not limited; validate untrusted PDFs in a process you can
+  restart.
+- **Passwords.** There is no way to pass a password for a PDF that needs one to open.
 - **Other countries' CIUS** and Peppol BIS rules beyond what KoSIT's configuration includes.
 - XML Schema messages are .NET's wording, not Xerces'.
 - One unexplained `AccessViolationException` inside SaxonCS was seen once during benchmarking

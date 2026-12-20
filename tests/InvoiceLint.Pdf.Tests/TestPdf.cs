@@ -126,6 +126,10 @@ public static class TestPdf
         objects.AddRange([.. extra(first).Select((body, i) => new PdfObject(first + i, Ascii(body), false))]);
     }
 
+    /// <summary>A PDF from the Fixtures folder (see Fixtures/make_encrypted.py).</summary>
+    public static byte[] Fixture(string name) =>
+        System.IO.File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Fixtures", name));
+
     /// <summary>zlib data that inflates to <paramref name="count"/> zero bytes: a flate bomb, about 1000:1.</summary>
     public static byte[] DeflatedZeros(long count) => Deflate([], count, 0);
 

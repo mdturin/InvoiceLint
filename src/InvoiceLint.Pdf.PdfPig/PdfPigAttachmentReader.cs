@@ -1,4 +1,5 @@
 using UglyToad.PdfPig;
+using UglyToad.PdfPig.Exceptions;
 using UglyToad.PdfPig.Parser.Parts;
 using UglyToad.PdfPig.Tokens;
 
@@ -71,7 +72,13 @@ public sealed class PdfPigAttachmentReader : IPdfAttachmentReader
             // decode is the real cause even when PdfPig reports something else after catching it.
             if (ex is PdfAttachmentReadException)
                 throw;
-            throw new PdfAttachmentReadException(structure.Problem ?? ex.Message, ex);
+            throw new PdfAttachmentReadException(structure.Problem ?? Describe(ex), ex);
         }
     }
+
+    // PdfPig's own message, except for encryption, where the reader is told what can be read (#17).
+    internal static string Describe(Exception ex) => ex is PdfDocumentEncryptedException
+        ? "The PDF is encrypted and could not be decrypted without a password. InvoiceLint reads an encrypted PDF only "
+            + $"if it can open without a password, as with an owner password alone. Detail: {ex.Message}"
+        : ex.Message;
 }

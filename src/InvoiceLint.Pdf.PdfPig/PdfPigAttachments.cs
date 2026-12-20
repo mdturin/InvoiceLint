@@ -27,7 +27,7 @@ internal sealed class PdfPigAttachments(PdfDocument document, List<(string Name,
         }
         catch (Exception ex) when (ex is not (OutOfMemoryException or OperationCanceledException))
         {
-            throw new PdfAttachmentReadException(ex.Message, ex);
+            throw new PdfAttachmentReadException(PdfPigAttachmentReader.Describe(ex), ex);
         }
     }
 
