@@ -37,6 +37,35 @@ public class ZugferdValidationTests
         Assert.Equal("PDF_UNREADABLE", Assert.Single(result.Findings).Code);
     }
 
+    // Deeply nested PDFs (#16): the process must survive, and only what leads to the invoice counts.
+
+    [Fact]
+    public void Validate_ArraysNestedFarBeyondAnyLimit_RejectedAsUnreadable()
+    {
+        var pdf = TestPdf.WithStructure(
+            new(Catalog: "/Deep " + new string('[', 100_000) + new string(']', 100_000)),
+            new TestPdf.File("factur-x.xml", Cii("01.01a-INVOICE_uncefact.xml")));
+
+        var result = Validator.Validate(pdf);
+
+        Assert.False(result.IsAccepted);
+        Assert.Equal("PDF_UNREADABLE", Assert.Single(result.Findings).Code);
+    }
+
+    [Fact]
+    public void Validate_PageTreeFarDeeperThanAnyStack_InvoiceStillValidated()
+    {
+        var invoice = new TestPdf.File("factur-x.xml", Cii("01.01a-INVOICE_uncefact.xml"), Compress: true);
+        var first = TestPdf.FirstFreeObject(invoice);
+        var pdf = TestPdf.WithStructure(
+            new(PageKids: $"{first} 0 R", Objects: n => TestPdf.Chain(n, 100_000, "3 0 R", "/Type /Pages /Count 1")),
+            invoice);
+
+        var result = Validator.Validate(pdf);
+
+        Assert.True(result.IsAccepted);
+    }
+
     // Hostile PDFs (#9): bombs that inflate to 256 MiB, a 1 MiB limit, and a ceiling on what
     // validating them may allocate. Before #9 each of these allocated more than the bomb's size.
     private const long BombBytes = 256L * 1024 * 1024;

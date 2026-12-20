@@ -242,10 +242,10 @@ Not yet:
 
 - **PDF checks beyond the XML.** PDF/A-3 conformance and whether the visible PDF matches the
   embedded XML are not checked.
-- **Untrusted PDFs.** Decompression is bounded by `MaxInputBytes`, but deeply nested PDFs
-  ([#16](https://github.com/mdturin/InvoiceLint/issues/16)) and encrypted PDFs
-  ([#17](https://github.com/mdturin/InvoiceLint/issues/17)) are not handled yet; validate untrusted
-  PDFs in a process you can restart.
+- **Untrusted PDFs.** Decompression is bounded by `MaxInputBytes` and deeply nested PDFs cannot
+  crash the process, but PDFs that need a password give a raw library message
+  ([#17](https://github.com/mdturin/InvoiceLint/issues/17)), and CPU time is not limited; validate
+  untrusted PDFs in a process you can restart.
 - **Other countries' CIUS** and Peppol BIS rules beyond what KoSIT's configuration includes.
 - XML Schema messages are .NET's wording, not Xerces'.
 - One unexplained `AccessViolationException` inside SaxonCS was seen once during benchmarking

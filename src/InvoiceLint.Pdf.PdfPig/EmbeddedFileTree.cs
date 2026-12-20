@@ -14,11 +14,10 @@ namespace InvoiceLint.Pdf.PdfPig;
 /// </summary>
 internal static class EmbeddedFileTree
 {
-    public static List<(string Name, StreamToken Stream)> Find(PdfDocument document)
+    public static List<(string Name, StreamToken Stream)> Find(DictionaryToken catalog, IPdfTokenScanner scanner)
     {
-        var scanner = document.Structure.TokenScanner;
         var files = new List<(string, StreamToken)>();
-        if (!document.Structure.Catalog.CatalogDictionary.TryGet(NameToken.Names, scanner, out DictionaryToken? names)
+        if (!catalog.TryGet(NameToken.Names, scanner, out DictionaryToken? names)
             || !names.TryGet(NameToken.EmbeddedFiles, scanner, out DictionaryToken? root))
         {
             return files;
