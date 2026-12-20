@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+    <RootNamespace>InvoiceLint.Mcp</RootNamespace>
+    <Description>MCP server (stdio) that lets AI assistants validate German XRechnung e-invoices with the KoSIT rules.</Description>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="ModelContextProtocol" />
+    <PackageReference Include="Microsoft.Extensions.Hosting" />
+  </ItemGroup>
+  <ItemGroup>
+    <InternalsVisibleTo Include="InvoiceLint.Mcp.Tests" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\InvoiceLint.Core\InvoiceLint.Core.csproj" />
+  </ItemGroup>
+</Project>

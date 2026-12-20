@@ -6,6 +6,13 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Added
+
+- MCP server `src/InvoiceLint.Mcp` (stdio) with the read-only tools `validate_invoice` (verdict,
+  scenario and findings as structured content) and `explain_rule` (the hint for a rule code), so AI
+  assistants can validate invoices (#7). The XML text is encoded as its declaration says.
+  Built on the official MCP C# SDK; not packed yet.
+
 ## [0.3.0] - 2026-12-20
 
 ### Changed
