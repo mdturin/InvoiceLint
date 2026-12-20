@@ -15,14 +15,14 @@ public class PdfInputTests
             ? new InvoiceValidatorOptions { PdfAttachmentReader = reader, MaxInputBytes = max }
             : new InvoiceValidatorOptions { PdfAttachmentReader = reader });
 
-    private static InvoiceValidator WithAttachments(params PdfAttachment[] attachments) =>
-        WithReader(new FakeReader(_ => attachments));
+    private static InvoiceValidator WithAttachments(params (string Name, byte[] Content)[] files) =>
+        WithReader(new FakeReader(_ => new FakeAttachments(files)));
 
     [Fact]
     public void Validate_PdfWithFacturXAttachment_SameResultAsTheXml()
     {
         var xml = CiiSample();
-        var validator = WithAttachments(new PdfAttachment("factur-x.xml", xml));
+        var validator = WithAttachments(("factur-x.xml", xml));
 
         var fromPdf = validator.Validate(PdfBytes);
         var fromXml = validator.Validate(xml);
@@ -49,7 +49,7 @@ public class PdfInputTests
     [Fact]
     public void Validate_PdfWithoutInvoiceAttachment_RejectedAndListsWhatWasFound()
     {
-        var validator = WithAttachments(new PdfAttachment("logo.png", [1, 2, 3]), new PdfAttachment("terms.txt", [4]));
+        var validator = WithAttachments(("logo.png", new byte[] { 1, 2, 3 }), ("terms.txt", new byte[] { 4 }));
 
         var result = validator.Validate(PdfBytes);
 
@@ -90,7 +90,7 @@ public class PdfInputTests
     [InlineData("FACTUR-X.XML")]
     public void Validate_KnownInvoiceFileName_IsUsed(string name)
     {
-        var validator = WithAttachments(new PdfAttachment("readme.xml", [0]), new PdfAttachment(name, CiiSample()));
+        var validator = WithAttachments(("readme.xml", new byte[] { 0 }), (name, CiiSample()));
 
         Assert.True(validator.Validate(PdfBytes).IsAccepted, name);
     }
@@ -98,7 +98,7 @@ public class PdfInputTests
     [Fact]
     public void Validate_KnownNamePreferredOverOrderInPdf()
     {
-        var validator = WithAttachments(new PdfAttachment("xrechnung.xml", [0]), new PdfAttachment("factur-x.xml", CiiSample()));
+        var validator = WithAttachments(("xrechnung.xml", new byte[] { 0 }), ("factur-x.xml", CiiSample()));
 
         Assert.True(validator.Validate(PdfBytes).IsAccepted);
     }
@@ -106,7 +106,7 @@ public class PdfInputTests
     [Fact]
     public void Validate_SingleUnknownXmlAttachment_IsUsed()
     {
-        var validator = WithAttachments(new PdfAttachment("logo.png", [1]), new PdfAttachment("rechnung-4711.xml", CiiSample()));
+        var validator = WithAttachments(("logo.png", new byte[] { 1 }), ("rechnung-4711.xml", CiiSample()));
 
         Assert.True(validator.Validate(PdfBytes).IsAccepted);
     }
@@ -114,7 +114,7 @@ public class PdfInputTests
     [Fact]
     public void Validate_SeveralUnknownXmlAttachments_RejectedWithNoInvoice()
     {
-        var validator = WithAttachments(new PdfAttachment("a.xml", CiiSample()), new PdfAttachment("b.xml", CiiSample()));
+        var validator = WithAttachments(("a.xml", CiiSample()), ("b.xml", CiiSample()));
 
         Assert.Equal("PDF_NO_INVOICE", Assert.Single(validator.Validate(PdfBytes).Findings).Code);
     }
@@ -122,7 +122,7 @@ public class PdfInputTests
     [Fact]
     public void Validate_EmbeddedXmlOverTheSizeLimit_RejectedAsTooLarge()
     {
-        var validator = WithReader(new FakeReader(_ => [new PdfAttachment("factur-x.xml", new byte[2048])]), maxInputBytes: 1024);
+        var validator = WithReader(new FakeReader(_ => new FakeAttachments(("factur-x.xml", new byte[2048]))), maxInputBytes: 1024);
 
         Assert.Equal("INPUT_TOO_LARGE", Assert.Single(validator.Validate(PdfBytes).Findings).Code);
     }
@@ -150,7 +150,7 @@ public class PdfInputTests
     [Fact]
     public void Validate_KnownNameInsideAFolder_IsUsed()
     {
-        var validator = WithAttachments(new PdfAttachment("attachments/factur-x.xml", CiiSample()));
+        var validator = WithAttachments(("attachments/factur-x.xml", CiiSample()));
 
         Assert.True(validator.Validate(PdfBytes).IsAccepted);
     }
@@ -159,7 +159,7 @@ public class PdfInputTests
     public void Validate_HostileAttachmentNames_AreCleanedAndCapped()
     {
         var names = Enumerable.Range(1, 15).Select(i => $"file{i}.bin").Prepend("evil\u001b[31m" + new string('x', 500)).ToArray();
-        var validator = WithAttachments([.. names.Select(n => new PdfAttachment(n, [0]))]);
+        var validator = WithAttachments([.. names.Select(n => (n, new byte[] { 0 }))]);
 
         var message = Assert.Single(validator.Validate(PdfBytes).Findings).Message;
 
@@ -180,14 +180,75 @@ public class PdfInputTests
         Assert.Equal(0, reader.Calls);
     }
 
-    private sealed class FakeReader(Func<byte[], IReadOnlyList<PdfAttachment>> read) : IPdfAttachmentReader
+    [Fact]
+    public void Validate_Pdf_OpensWithTheLimitAndReadsOnlyTheInvoice()
+    {
+        var attachments = new FakeAttachments(("logo.png", new byte[] { 1 }), ("factur-x.xml", CiiSample()), ("terms.txt", new byte[] { 2 }));
+        var reader = new FakeReader(_ => attachments);
+
+        var result = WithReader(reader, maxInputBytes: 5_000_000).Validate(PdfBytes);
+
+        Assert.True(result.IsAccepted);
+        Assert.Equal(5_000_000, reader.MaxDecodedBytes);
+        Assert.Equal([1], attachments.Reads);
+        Assert.True(attachments.Disposed);
+    }
+
+    [Fact]
+    public void Validate_ReaderSaysTheInvoiceIsOverTheLimit_RejectedAsTooLarge()
+    {
+        var validator = WithReader(new FakeReader(_ => new FakeAttachments(("factur-x.xml", CiiSample())) { OverLimit = true }));
+
+        Assert.Equal("INPUT_TOO_LARGE", Assert.Single(validator.Validate(PdfBytes).Findings).Code);
+    }
+
+    [Fact]
+    public void Validate_ReadingTheInvoiceFails_RejectedAsUnreadableAndDisposed()
+    {
+        var attachments = new FakeAttachments(("factur-x.xml", CiiSample())) { ReadError = new PdfAttachmentReadException("bad stream") };
+
+        var result = WithReader(new FakeReader(_ => attachments)).Validate(PdfBytes);
+
+        var finding = Assert.Single(result.Findings);
+        Assert.Equal("PDF_UNREADABLE", finding.Code);
+        Assert.Contains("bad stream", finding.Message);
+        Assert.True(attachments.Disposed);
+    }
+
+    private sealed class FakeReader(Func<int, IPdfAttachments> open) : IPdfAttachmentReader
     {
         public int Calls { get; private set; }
 
-        public IReadOnlyList<PdfAttachment> ReadAttachments(byte[] pdf)
+        public int MaxDecodedBytes { get; private set; }
+
+        public IPdfAttachments Open(byte[] pdf, int maxDecodedBytes)
         {
             Calls++;
-            return read(pdf);
+            MaxDecodedBytes = maxDecodedBytes;
+            return open(maxDecodedBytes);
         }
+    }
+
+    private sealed class FakeAttachments(params (string Name, byte[] Content)[] files) : IPdfAttachments
+    {
+        public IReadOnlyList<string> FileNames { get; } = [.. files.Select(f => f.Name)];
+
+        public List<int> Reads { get; } = [];
+
+        public bool OverLimit { get; init; }
+
+        public Exception? ReadError { get; init; }
+
+        public bool Disposed { get; private set; }
+
+        public byte[]? Read(int index)
+        {
+            Reads.Add(index);
+            if (ReadError is not null)
+                throw ReadError;
+            return OverLimit ? null : files[index].Content;
+        }
+
+        public void Dispose() => Disposed = true;
     }
 }

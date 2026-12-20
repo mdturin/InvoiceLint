@@ -131,23 +131,31 @@ public sealed class InvoiceValidator
                 + "Mdturin.InvoiceLint.Pdf.PdfPig package and set InvoiceValidatorOptions.PdfAttachmentReader.");
         }
 
-        IReadOnlyList<PdfAttachment> attachments;
+        var (xml, rejected) = ReadEmbeddedInvoice(reader, pdf);
+        return rejected ?? ValidateXml(xml!);
+    }
+
+    // Opens the PDF, picks the invoice by file name and decompresses only that file. The PDF is
+    // closed again before the XML is validated.
+    private (byte[]? Xml, ValidationResult? Rejected) ReadEmbeddedInvoice(IPdfAttachmentReader reader, byte[] pdf)
+    {
+        // A PDF is untrusted input and readers can be third-party code: whatever goes wrong in one
+        // must become a finding, not an exception.
         try
         {
-            attachments = reader.ReadAttachments(pdf)
-                ?? throw new PdfAttachmentReadException($"{reader.GetType().Name} returned no attachment list.");
+            using var attachments = reader.Open(pdf, _options.MaxInputBytes)
+                ?? throw new PdfAttachmentReadException($"{reader.GetType().Name} returned no attachments.");
+            var names = attachments.FileNames
+                ?? throw new PdfAttachmentReadException($"{reader.GetType().Name} returned no file names.");
+            if (PdfInput.SelectInvoice(names) is not { } index)
+                return (null, Rejected("PDF_NO_INVOICE", PdfInput.NoInvoiceMessage(names)));
+            var xml = attachments.Read(index);
+            return xml is null || xml.Length > _options.MaxInputBytes ? (null, TooLarge()) : (xml, null);
         }
         catch (Exception ex) when (ex is not OutOfMemoryException)
         {
-            // A reader should only throw PdfAttachmentReadException, but a PDF is untrusted input and
-            // readers can be third-party code: whatever goes wrong must become a finding, not an exception.
-            return Rejected("PDF_UNREADABLE", $"The PDF cannot be read: {ex.Message}");
+            return (null, Rejected("PDF_UNREADABLE", $"The PDF cannot be read: {ex.Message}"));
         }
-
-        var invoice = PdfInput.SelectInvoice(attachments);
-        if (invoice is null)
-            return Rejected("PDF_NO_INVOICE", PdfInput.NoInvoiceMessage(attachments));
-        return invoice.Content.Length > _options.MaxInputBytes ? TooLarge() : ValidateXml(invoice.Content);
     }
 
     private ValidationResult ValidateXml(byte[] xml)

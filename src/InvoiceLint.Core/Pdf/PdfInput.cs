@@ -20,31 +20,37 @@ internal static class PdfInput
     public static bool IsPdf(byte[] input) => input.AsSpan().StartsWith(Magic);
 
     /// <summary>
-    /// The attachment with a known invoice file name (case-insensitive, any folder part ignored);
-    /// otherwise the only <c>.xml</c> attachment; otherwise null.
+    /// The index of the file with a known invoice file name (case-insensitive, any folder part
+    /// ignored); otherwise of the only <c>.xml</c> file; otherwise null.
     /// </summary>
-    public static PdfAttachment? SelectInvoice(IReadOnlyList<PdfAttachment> attachments)
+    public static int? SelectInvoice(IReadOnlyList<string> fileNames)
     {
-        var known = InvoiceFileNames
-            .Select(name => attachments.FirstOrDefault(a => string.Equals(BaseName(a.FileName), name, StringComparison.OrdinalIgnoreCase)))
-            .FirstOrDefault(a => a is not null);
-        if (known is not null)
-            return known;
+        foreach (var name in InvoiceFileNames)
+        {
+            for (var i = 0; i < fileNames.Count; i++)
+            {
+                if (string.Equals(BaseName(fileNames[i]), name, StringComparison.OrdinalIgnoreCase))
+                    return i;
+            }
+        }
 
-        var xml = attachments.Where(a => BaseName(a.FileName).EndsWith(".xml", StringComparison.OrdinalIgnoreCase)).Take(2).ToList();
+        var xml = Enumerable.Range(0, fileNames.Count)
+            .Where(i => BaseName(fileNames[i]).EndsWith(".xml", StringComparison.OrdinalIgnoreCase))
+            .Take(2)
+            .ToList();
         return xml.Count == 1 ? xml[0] : null;
     }
 
-    public static string NoInvoiceMessage(IReadOnlyList<PdfAttachment> attachments) =>
+    public static string NoInvoiceMessage(IReadOnlyList<string> fileNames) =>
         "No embedded invoice XML found. Expected one of " + string.Join(", ", InvoiceFileNames)
-        + ", or exactly one .xml attachment. " + DescribeAttachments(attachments);
+        + ", or exactly one .xml attachment. " + DescribeAttachments(fileNames);
 
-    private static string DescribeAttachments(IReadOnlyList<PdfAttachment> attachments)
+    private static string DescribeAttachments(IReadOnlyList<string> fileNames)
     {
-        if (attachments.Count == 0)
+        if (fileNames.Count == 0)
             return "The PDF has no embedded files.";
-        var listed = string.Join(", ", attachments.Take(MaxNamesListed).Select(a => Printable(a.FileName)));
-        var more = attachments.Count > MaxNamesListed ? $" and {attachments.Count - MaxNamesListed} more" : "";
+        var listed = string.Join(", ", fileNames.Take(MaxNamesListed).Select(Printable));
+        var more = fileNames.Count > MaxNamesListed ? $" and {fileNames.Count - MaxNamesListed} more" : "";
         return $"Embedded files: {listed}{more}.";
     }
 
