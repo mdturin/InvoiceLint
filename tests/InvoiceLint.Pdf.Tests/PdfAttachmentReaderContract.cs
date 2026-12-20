@@ -13,6 +13,10 @@ public abstract class PdfAttachmentReaderContract
     private const long AllocationCeiling = 8L * 1024 * 1024;
 
     private static readonly byte[] Xml = Encoding.UTF8.GetBytes("<rsm:CrossIndustryInvoice xmlns:rsm=\"urn:un:unece:uncefact:data:standard:CrossIndustryInvoice:100\"/>");
+    private static readonly TestPdf.File Invoice = new("factur-x.xml", Xml);
+
+    // Deeper than any thread's stack if a reader recurses once per level (#16).
+    private const int FarTooDeep = 100_000;
 
     protected abstract IPdfAttachmentReader CreateReader();
 
@@ -65,6 +69,7 @@ public abstract class PdfAttachmentReaderContract
         { "truncated", Encoding.ASCII.GetBytes("%PDF-1.7\n1 0 obj\n<< /Type /Catalog") },
         { "not a pdf", Encoding.ASCII.GetBytes("hello") },
         { "empty", [] },
+        { "arrays nested far beyond any limit", TestPdf.WithStructure(new(Catalog: "/Deep " + new string('[', FarTooDeep) + new string(']', FarTooDeep)), Invoice) },
     };
 
     [Theory]
@@ -148,6 +153,63 @@ public abstract class PdfAttachmentReaderContract
 
         Assert.True(ex is PdfAttachmentReadException || (ex is null && content is null), $"got {ex?.GetType().Name ?? content?.Length + " bytes"}");
         Assert.InRange(allocated, 0, AllocationCeiling);
+    }
+
+    // Deep nesting (#16): .NET cannot catch a stack overflow, it ends the process. None of these trees
+    // leads to the embedded files except the last, so a reader has no reason to fail on them.
+
+    [Fact]
+    public void Open_PageTreeFarDeeperThanAnyStack_ReadsTheFile()
+    {
+        var first = TestPdf.FirstFreeObject(Invoice);
+
+        AssertReadsTheInvoice(new(PageKids: $"{first} 0 R", Objects: n => TestPdf.Chain(n, FarTooDeep, "3 0 R", "/Type /Pages /Count 1")));
+    }
+
+    [Fact]
+    public void Open_PageTreeFarDeeperThanAnyStackInAnObjectStream_ReadsTheFile()
+    {
+        var invoice = Invoice with { Compress = true };
+        var first = TestPdf.FirstFreeObject(invoice);
+        var pdf = TestPdf.WithObjectStream(0, new TestPdf.Structure(PageKids: $"{first} 0 R", Objects: n => TestPdf.Chain(n, FarTooDeep, "3 0 R", "/Type /Pages /Count 1")), invoice);
+
+        // The object stream holds about 6 MB of page tree nodes, which counts against the limit.
+        using var attachments = Open(pdf, limit: 16 * 1024 * 1024);
+
+        Assert.Equal(["factur-x.xml"], attachments.FileNames);
+        Assert.Equal(Xml, attachments.Read(0));
+    }
+
+    [Fact]
+    public void Open_DestinationNameTreeFarDeeperThanAnyStack_ReadsTheFile()
+    {
+        var first = TestPdf.FirstFreeObject(Invoice);
+
+        AssertReadsTheInvoice(new(Names: $"/Dests {first} 0 R", Objects: n => TestPdf.Chain(n, FarTooDeep, "")));
+    }
+
+    [Fact]
+    public void Open_DestinationNameTreeThatIsItsOwnKid_ReadsTheFile()
+    {
+        var first = TestPdf.FirstFreeObject(Invoice);
+
+        AssertReadsTheInvoice(new(Names: $"/Dests {first} 0 R", Objects: n => [$"<< /Kids [{n} 0 R] >>"]));
+    }
+
+    [Fact]
+    public void Open_EmbeddedFilesNameTreeFarDeeperThanAnyStack_ReadsTheFile()
+    {
+        var first = TestPdf.FirstFreeObject(Invoice);
+
+        AssertReadsTheInvoice(new(EmbeddedFiles: $"{first} 0 R", Objects: n => TestPdf.Chain(n, FarTooDeep, "4 0 R")));
+    }
+
+    private void AssertReadsTheInvoice(TestPdf.Structure structure)
+    {
+        using var attachments = Open(TestPdf.WithStructure(structure, Invoice));
+
+        Assert.Equal(["factur-x.xml"], attachments.FileNames);
+        Assert.Equal(Xml, attachments.Read(0));
     }
 
     // The first PDF a process reads costs megabytes of JIT and static setup: pay that first, so the

@@ -24,9 +24,41 @@ public static class TestPdf
         string? DecodeParms = null,
         bool IndirectFilter = false);
 
+    /// <summary>
+    /// Extra structure for <see cref="WithStructure"/>: entries for the catalog and its /Names
+    /// dictionary, a replacement for the page tree root's /Kids and for the EmbeddedFiles root
+    /// reference, and objects that are numbered from the first free number, which
+    /// <see cref="Objects"/> is given.
+    /// </summary>
+    public sealed record Structure(
+        string Catalog = "",
+        string Names = "",
+        string? PageKids = null,
+        string? EmbeddedFiles = null,
+        Func<int, IEnumerable<string>>? Objects = null);
+
     /// <summary>A classic PDF: every object top-level, a plain xref table.</summary>
-    public static byte[] With(params File[] files) =>
-        WriteWithXrefTable([.. Objects(files).Select(o => o.Body)]);
+    public static byte[] With(params File[] files) => WithStructure(new Structure(), files);
+
+    /// <summary>A classic PDF with <paramref name="structure"/> added.</summary>
+    public static byte[] WithStructure(Structure structure, params File[] files)
+    {
+        var objects = Objects(files, structure);
+        AddExtraObjects(objects, structure);
+        return WriteWithXrefTable([.. objects.Select(o => o.Body)]);
+    }
+
+    /// <summary>The number <see cref="Structure.Objects"/> starts from for these files.</summary>
+    public static int FirstFreeObject(params File[] files) => 5 + files.Sum(f => f.IndirectFilter ? 3 : 2);
+
+    /// <summary>
+    /// The bodies of <paramref name="depth"/> name or page tree nodes, numbered from
+    /// <paramref name="first"/>, each the only kid of the one before; the last has
+    /// <paramref name="lastKids"/> as its kids. <paramref name="nodeEntries"/> goes in every node.
+    /// </summary>
+    public static IEnumerable<string> Chain(int first, int depth, string lastKids, string nodeEntries = "") =>
+        Enumerable.Range(first, depth).Select(n =>
+            $"<< {nodeEntries} /Kids [{(n == first + depth - 1 ? lastKids : $"{n + 1} 0 R")}] >>");
 
     /// <summary>
     /// A PDF 1.5 file as modern writers make it: the catalog, page tree, name tree and file
@@ -34,9 +66,17 @@ public static class TestPdf
     /// (FlateDecode with the PNG Up predictor). <paramref name="objectStreamPadding"/> spaces are
     /// appended to the object stream, which is how a decompression bomb hides in the PDF's structure.
     /// </summary>
-    public static byte[] WithObjectStream(long objectStreamPadding, params File[] files)
+    public static byte[] WithObjectStream(long objectStreamPadding, params File[] files) =>
+        WithObjectStream(objectStreamPadding, new Structure(), files);
+
+    /// <summary>
+    /// <see cref="WithObjectStream(long, File[])"/> with <paramref name="structure"/> added; its
+    /// objects go into the object stream too.
+    /// </summary>
+    public static byte[] WithObjectStream(long objectStreamPadding, Structure structure, params File[] files)
     {
-        var objects = Objects(files);
+        var objects = Objects(files, structure);
+        AddExtraObjects(objects, structure);
         var packed = objects.Where(o => !o.IsStream).ToList();
         var objStmNumber = objects.Count + 1;
         var xrefNumber = objects.Count + 2;
@@ -78,17 +118,25 @@ public static class TestPdf
         return pdf.ToArray();
     }
 
+    private static void AddExtraObjects(List<PdfObject> objects, Structure structure)
+    {
+        if (structure.Objects is not { } extra)
+            return;
+        var first = objects.Count + 1;
+        objects.AddRange([.. extra(first).Select((body, i) => new PdfObject(first + i, Ascii(body), false))]);
+    }
+
     /// <summary>zlib data that inflates to <paramref name="count"/> zero bytes: a flate bomb, about 1000:1.</summary>
     public static byte[] DeflatedZeros(long count) => Deflate([], count, 0);
 
     private sealed record PdfObject(int Number, byte[] Body, bool IsStream);
 
-    private static List<PdfObject> Objects(File[] files)
+    private static List<PdfObject> Objects(File[] files, Structure structure)
     {
         var objects = new List<PdfObject>
         {
             new(1, [], false), // catalog, filled in below once the file objects have numbers
-            new(2, Ascii("<< /Type /Pages /Kids [3 0 R] /Count 1 >>"), false),
+            new(2, Ascii($"<< /Type /Pages /Kids [{structure.PageKids ?? "3 0 R"}] /Count 1 >>"), false),
             new(3, Ascii("<< /Type /Page /Parent 2 0 R /MediaBox [0 0 595 842] >>"), false),
             new(4, [], false), // EmbeddedFiles name tree, filled in below
         };
@@ -105,7 +153,7 @@ public static class TestPdf
             if (file.IndirectFilter)
                 objects.Add(new(stream + 1, Ascii("/" + FilterName(file)), false));
         }
-        objects[0] = objects[0] with { Body = Ascii($"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles 4 0 R >> /AF [{string.Join(" ", specs.Select(s => $"{s} 0 R"))}] >>") };
+        objects[0] = objects[0] with { Body = Ascii($"<< /Type /Catalog /Pages 2 0 R /Names << /EmbeddedFiles {structure.EmbeddedFiles ?? "4 0 R"} {structure.Names} >> /AF [{string.Join(" ", specs.Select(s => $"{s} 0 R"))}] {structure.Catalog} >>") };
         objects[3] = objects[3] with { Body = Ascii($"<< /Names [{names}] >>") };
         return objects;
     }

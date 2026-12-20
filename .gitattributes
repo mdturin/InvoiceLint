@@ -4,3 +4,4 @@
 # Keep test invoices byte-for-byte as published (encodings, line endings, BOMs).
 tests/corpus/** -text
 tests/InvoiceLint.Core.Tests/fixtures/** -text
+*.pdf binary

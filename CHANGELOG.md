@@ -24,6 +24,12 @@ All notable changes to this project are documented here. The format follows
   700 MB are refused before any row is allocated. A bomb as the invoice gives `INPUT_TOO_LARGE`, a
   bomb in an object stream `PDF_UNREADABLE`, and a large unrelated attachment is never
   decompressed. What remains grows with the PDF's own size (PdfPig's parsed objects).
+- A PDF with a deep page tree or `/Names /Dests` tree could crash the process with a stack
+  overflow, which .NET cannot catch (#16). A page tree 10,000 levels deep was enough, and a
+  `/Dests` node listing itself as its own kid took a few hundred bytes. The PdfPig reader now opens
+  the PDF behind an empty decoy catalog, so PdfPig never walks those trees, and the invoice is read
+  as usual. Arrays or dictionaries nested deeper than 256 still give `PDF_UNREADABLE`. Encrypted
+  PDFs without a user password are still read (now tested with RC4 and AES files).
 
 ## [0.2.0] - 2026-12-19
 

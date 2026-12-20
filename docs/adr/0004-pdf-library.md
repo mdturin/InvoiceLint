@@ -1,6 +1,6 @@
 # ADR 0004: Read ZUGFeRD / Factur-X PDFs through a small port, with PdfPig behind it
 
-- Status: accepted, 19 Dec 2026; port made lazy and memory-bounded 20 Dec 2026 (#9)
+- Status: accepted, 19 Dec 2026; port made lazy and memory-bounded 20 Dec 2026 (#9); deep nesting survived 20 Dec 2026 (#16)
 
 ## Context
 
@@ -42,13 +42,36 @@ so the choice should be cheap to change. XML-only users should not pay for a PDF
   length is computed first (as a `long`), charged, and values PdfPig would overflow on stop the
   decode. Because PdfPig catches some exceptions while repairing a PDF, the budget also records why
   it stopped, and the reader checks that afterwards. More than 1,000 embedded files
-  (`MaxEmbeddedFiles`) make the PDF unreadable; an indirect /Filter is resolved as before. Applications plug it in through
+  (`MaxEmbeddedFiles`) make the PDF unreadable; an indirect /Filter is resolved as before.
+- **Deep nesting (#16).** A stack overflow cannot be caught in .NET; it ends the process. PdfPig
+  limits nested arrays, dictionaries and reference chains to 256 (`ParsingOptions.MaxStackDepth`,
+  set explicitly), but `PdfDocument.Open` also walks the whole page tree and the `/Names /Dests`
+  name tree with unguarded recursion, and the latter does not notice cycles. A page tree 10,000
+  levels deep, a `/Dests` tree 5,000 deep, or one `/Dests` node that is its own kid killed the
+  process. The adapter therefore never lets PdfPig see the PDF's catalog: it opens a copy with an
+  incremental update appended (`CatalogDecoy`), an empty catalog and page tree whose trailer
+  points back (`/Prev`) to the original cross-reference data. PdfPig gives the newest trailer
+  precedence, so it opens the empty catalog. The original trailer is then picked from
+  `CrossReferenceTable.Parts` by PdfPig's own rule (the last section in the file that names a
+  catalog), and only the original catalog's EmbeddedFiles tree is walked. An encrypted PDF is
+  opened twice: the second copy's trailer carries the original `/Encrypt` and `/ID`, so PdfPig
+  decrypts as before. Damaged files keep PdfPig's repairs: with no usable `startxref` the decoy's
+  `/Prev` points past the end of the file, so PdfPig searches the whole file as it would have, and
+  the appended section, last in the file, still wins; when no cross-reference section names the
+  original catalog, the last `trailer` dictionary in the file is used (PdfPig's own last resort,
+  tried for the last 8 `trailer` keywords only). A run of 61 hostile and damaged files gave the
+  same result as `main` for every file except those that crashed `main` with a stack overflow.
+  Applications plug it in through
   `InvoiceValidatorOptions.PdfAttachmentReader`; the CLI does so as its composition root.
 - **Contract tests.** `PdfAttachmentReaderContract` (tests/InvoiceLint.Pdf.Tests) states what any
   reader must do: names and bytes, compressed streams, several files, no files, object and xref
   streams, unreadable input, a file over the limit, and hostile PDFs (a flate bomb as the invoice,
   500 bomb attachments, a bomb in the object stream, predictor parameters with huge or overflowing
-  rows), each under an 8 MiB allocation ceiling measured after a warm-up.
+  rows), each under an 8 MiB allocation ceiling measured after a warm-up, and deep nesting (a page
+  tree, a `/Dests` tree and an EmbeddedFiles tree 100,000 levels deep, a `/Dests` node that is its
+  own kid, arrays nested 100,000 deep, a deep page tree in an object stream). Adapter tests cover
+  what the decoy must keep: encrypted PDFs, an incremental update with a new catalog, bytes before
+  the header, and seven kinds of damaged cross-reference data.
   `TestPdf` writes the test PDFs, so no third-party sample files are needed.
 
 ## Alternatives considered
@@ -67,7 +90,7 @@ so the choice should be cheap to change. XML-only users should not pay for a PDF
   (`Directory.Packages.props`), and the contract tests catch a change on upgrade.
 - Swapping the library means a new adapter project whose tests inherit the contract; Core and its
   users' code do not change.
-- Memory for one PDF is bounded by its size plus about twice `MaxInputBytes` (structure budget
+- Memory for one PDF is bounded by twice its size (the copy with the decoy) plus about twice `MaxInputBytes` (structure budget
   and one file), plus PdfPig's parsed objects, which grow with the PDF's size, not with what its
   streams inflate to. Measured on 256 MiB flate bombs with a 1 MiB limit: about 0.3 MB allocated,
   where the first version allocated about 1 GB. Each FlateDecode stream that fits is inflated
@@ -78,8 +101,14 @@ so the choice should be cheap to change. XML-only users should not pay for a PDF
   `PdfAttachment` is gone. The port was one day old and had no known third-party implementation.
 - A name that appears twice in the EmbeddedFiles tree is listed twice and the first match wins;
   PdfPig's dictionary kept the last. Such a PDF is malformed, so this was not kept compatible.
-- Deeply nested PDFs (stack overflow) are #16, encrypted PDFs #17.
+- PdfPig never reads the PDF's page tree, outlines or named destinations, so it cannot report
+  them broken; InvoiceLint did not use them. Object numbers 8,388,000 and 8,388,001 belong to the
+  decoy; a PDF that uses them, close to the PDF 1.7 limit of 8,388,607, has those objects hidden.
+- Deep nesting in a file the invoice needs (its filespec or stream dictionary) stops at PdfPig's
+  limit of 256: the PDF is `PDF_UNREADABLE`, or the file is skipped and the PDF has no invoice.
 - A PDF with bytes before the `%PDF-` header (allowed within the first 1024 bytes) is treated as
   XML and rejected as not well-formed.
-- Encrypted PDFs are not covered by the contract tests yet (#17), so their behaviour is
-  unverified; any exception PdfPig raises for them becomes `PDF_UNREADABLE`.
+- Encrypted PDFs that need no password to open (owner password only: RC4-128, AES-128, AES-256,
+  and an `/Encrypt` dictionary written into the trailer) are read; the fixtures in
+  `tests/InvoiceLint.Pdf.Tests/Fixtures` come from `make_encrypted.py` (pypdf). One that needs a
+  user password becomes `PDF_UNREADABLE` with PdfPig's message; a clearer finding is #17.
