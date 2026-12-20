@@ -59,7 +59,7 @@ so the choice should be cheap to change. XML-only users should not pay for a PDF
   `/Prev` points past the end of the file, so PdfPig searches the whole file as it would have, and
   the appended section, last in the file, still wins; when no cross-reference section names the
   original catalog, the last `trailer` dictionary in the file is used (PdfPig's own last resort,
-  tried for the last 8 `trailer` keywords only). A run of 60 hostile and damaged files gave the
+  tried for the last 8 `trailer` keywords only). A run of 61 hostile and damaged files gave the
   same result as `main` for every file except those that crashed `main` with a stack overflow.
   Applications plug it in through
   `InvoiceValidatorOptions.PdfAttachmentReader`; the CLI does so as its composition root.
