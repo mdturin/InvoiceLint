@@ -86,6 +86,9 @@ itself compiles none (see `SvrlLocation` above). A validating worker stayed betw
 **If you use SaxonCS yourself:** compile an XPath once and reuse the `XPathExecutable`, or
 replace the `Processor` from time to time if you must compile many different absolute paths.
 
+**Upstream.** Reported to Saxonica on 21 Dec 2026 with a minimal reproduction:
+[Saxon bug #7375](https://saxonica.plan.io/issues/7375).
+
 ## SaxonCS one-time setup is not thread-safe (found and worked around 12 Dec 2026)
 
 **What happened.** CLI tests running in parallel sometimes rejected a valid invoice with
