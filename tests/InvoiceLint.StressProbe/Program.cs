@@ -10,7 +10,9 @@
 // Modes:
 //   validate  one shared InvoiceValidator validates the corpus files in turn
 //   xpath     compiles and evaluates an XPath per element of each file, as findings once did
-//             (the path of the 12 Dec 2026 crash: XPathCompiler.EvaluateSingle)
+//             (the path of the 12 Dec 2026 crash: XPathCompiler.EvaluateSingle). Each thread has its
+//             own Processor, replaced every ProcessorLifetime files: SaxonCS-HE 13.1.0 keeps about 1 KB
+//             per XPath compilation for the Processor's lifetime (see docs/known-issues.md).
 //   both      half the threads each
 using System.Diagnostics;
 using System.Globalization;
@@ -66,10 +68,10 @@ static int Run(int processes, int minutes, int threads, string mode, string corp
 
 static int Worker(int minutes, int threads, string mode, string corpus)
 {
+    // About 85,000 XPath compilations, so about 85 MB kept by one Processor's type cache.
+    const int ProcessorLifetime = 500;
     var files = Directory.GetFiles(corpus, "*.xml").Order(StringComparer.Ordinal).Select(File.ReadAllBytes).ToArray();
     var validator = new InvoiceValidator();
-    var processor = new Processor(false);
-    var documents = files.Select(bytes => Paths(processor.NewDocumentBuilder().Build(new MemoryStream(bytes)))).ToArray();
     var expected = new (bool, int)?[files.Length];
     var deadline = DateTime.UtcNow.AddMinutes(minutes);
     long operations = 0;
@@ -78,11 +80,19 @@ static int Worker(int minutes, int threads, string mode, string corpus)
     var workers = Enumerable.Range(0, threads).Select(t => new Thread(() =>
     {
         var useXPath = mode == "xpath" || (mode == "both" && t % 2 == 1);
+        Processor processor = null!;
+        (XdmNode Document, List<string> Paths)[] documents = [];
         for (var i = t; DateTime.UtcNow < deadline; i++)
         {
             var n = i % files.Length;
             if (useXPath)
             {
+                if ((i - t) % ProcessorLifetime == 0)
+                {
+                    processor = new Processor(false);
+                    var builder = processor.NewDocumentBuilder();
+                    documents = files.Select(bytes => Paths(builder.Build(new MemoryStream(bytes)))).ToArray();
+                }
                 var (document, paths) = documents[n];
                 foreach (var path in paths)
                     processor.NewXPathCompiler().EvaluateSingle(path, document);
