@@ -11,7 +11,10 @@ All notable changes to this project are documented here. The format follows
 - MCP server `src/InvoiceLint.Mcp` (stdio) with the read-only tools `validate_invoice` (verdict,
   scenario and findings as structured content) and `explain_rule` (the hint for a rule code), so AI
   assistants can validate invoices (#7). The XML text is encoded as its declaration says.
-  Built on the official MCP C# SDK; not packed yet.
+  Built on the official MCP C# SDK.
+- The MCP server is published as the .NET tool `Mdturin.InvoiceLint.Mcp` (NuGet package type
+  `McpServer`, with `.mcp/server.json`), so clients start it with `dnx Mdturin.InvoiceLint.Mcp --yes` (#24).
+  CI and the release test the packed tool through `dnx` (`scripts/mcp-package-test.sh`).
 
 ## [0.3.0] - 2026-12-20
 
