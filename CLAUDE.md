@@ -17,6 +17,7 @@ dotnet test --project tests/InvoiceLint.Core.Tests             # library unit te
 dotnet test --project tests/InvoiceLint.Cli.Tests              # CLI tests
 dotnet test --project tests/InvoiceLint.Pdf.Tests              # PDF reader contract + ZUGFeRD end to end
 dotnet test --project tests/InvoiceLint.Api.Tests              # HTTP API (WebApplicationFactory)
+dotnet test --project tests/InvoiceLint.Mcp.Tests              # MCP server (in-process client over pipes)
 dotnet test --project tests/InvoiceLint.Core.Tests --filter-method "*For_BrDe15_ReturnsHint"   # single test
 dotnet test --project tests/InvoiceLint.Core.Tests --filter-class "*RuleHintsTests"             # single class
 
@@ -55,6 +56,8 @@ CLI exit codes: `0` all accepted, `1` any rejected, `2` usage error or unreadabl
 **PDF input** (ADR 0004): `Validate` checks for `%PDF-` first. `PdfInput` picks the embedded invoice (`factur-x.xml`, `zugferd-invoice.xml`, `xrechnung.xml`, else the only `.xml`) from what `InvoiceValidatorOptions.PdfAttachmentReader` returns, then validates that XML. Core never references a PDF library; `src/InvoiceLint.Pdf.PdfPig` is the only adapter, and every adapter's tests inherit `PdfAttachmentReaderContract` (tests/InvoiceLint.Pdf.Tests). Keep PDF-library types out of Core.
 
 **HTTP API** (`src/InvoiceLint.Api`, not packed): minimal API with one singleton `InvoiceValidator`, warmed up before `app.Run`. `POST /validate` reads the body itself (bounded by `InvoiceLint:MaxInputBytes`; Kestrel's limit is one byte more so the endpoint answers 413), returns 400 problem details for non-XML, 200 with the result otherwise. Tests share one app via an assembly fixture: never give a test class its own factory (two validators in one process can hit #10).
+
+**MCP server** (`src/InvoiceLint.Mcp`, stdio, not packed): `McpSetup.AddInvoiceLintMcp` registers one singleton `InvoiceValidator` and the tools in `InvoiceTools` (`validate_invoice`, `explain_rule`); `Program` adds the stdio transport and warms the validator up before `RunAsync`. stdout is the protocol, so logs go to stderr only. Tests host the same setup on in-memory pipes (`WithStreamServerTransport`) in one assembly fixture, for the same reason as the API tests.
 
 `ValidationResult` carries the verdict, scenario, findings, the full VARL `ReportXml` and `RulePackVersion`. Rule-processing failures (`SaxonApiException`, `RuleProcessingException`) become a `PROCESSING_ERROR` finding rather than throwing.
 

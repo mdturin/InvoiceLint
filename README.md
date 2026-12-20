@@ -176,6 +176,57 @@ build the image yourself with `dotnet publish src/InvoiceLint.Api -t:PublishCont
 `GET /health` answers once the rules are compiled at startup. The API has no authentication or
 rate limiting yet; put it behind a gateway before exposing it.
 
+### MCP server (AI assistants)
+
+`src/InvoiceLint.Mcp` is an [MCP](https://modelcontextprotocol.io) server over stdio, so an AI
+assistant (Claude Desktop, Claude Code, VS Code) can check the invoices it writes or reviews. It
+has two read-only tools:
+
+| Tool | Input | Output |
+|---|---|---|
+| `validate_invoice` | the invoice XML as text | `isAccepted`, `scenarioName`, `rulePackVersion` and the findings (`code`, `level`, `message`, `line`, `column`, `hint`), as structured content and as JSON text |
+| `explain_rule` | a rule code such as `BR-DE-15` | the plain-English hint for that rule |
+
+Build it once from a clone, then point your client at the DLL:
+
+```bash
+dotnet publish src/InvoiceLint.Mcp -c Release -o ~/invoicelint-mcp
+
+# Claude Code
+claude mcp add invoicelint -- dotnet ~/invoicelint-mcp/InvoiceLint.Mcp.dll
+```
+
+Claude Desktop (`claude_desktop_config.json`; in VS Code's `.vscode/mcp.json` the key is
+`servers` instead of `mcpServers`). Use the absolute path:
+
+```json
+{
+  "mcpServers": {
+    "invoicelint": {
+      "command": "dotnet",
+      "args": ["/home/you/invoicelint-mcp/InvoiceLint.Mcp.dll"]
+    }
+  }
+}
+```
+
+The server compiles the rules when it starts (about 3 s), then answers a validation in tens of
+milliseconds. It logs to stderr only. Invoices up to 10 MiB are validated; a document that declares
+another encoding than UTF-8 (ISO-8859-1, UTF-16) is read as declared. A short example:
+
+> **You:** Is this XRechnung OK to send? *(pastes the invoice XML)*
+>
+> **Assistant** calls `validate_invoice` and gets `isAccepted: false` with one error,
+> `BR-DE-15`, line 2.
+>
+> **Assistant:** Not yet: it would be rejected. The buyer reference (BT-10) is missing; for a
+> public buyer that is the Leitweg-ID. Add it as `<cbc:BuyerReference>`, and the invoice
+> passes (the other message, `BR-DE-TMP-32`, is only
+> information).
+
+PDF input and an HTTP transport are not part of the MCP server; use the CLI or the HTTP API for
+PDFs.
+
 ### From source
 
 ```bash
@@ -254,8 +305,8 @@ Not yet:
 - One unexplained `AccessViolationException` inside SaxonCS was seen once during benchmarking
   ([known issues](docs/known-issues.md)).
 
-**v1 (planned, Feb 2027):** an MCP server so AI assistants can validate invoices,
-an Angular web UI, and a hosted demo.
+**v1 (planned, Feb 2027):** an Angular web UI and a hosted demo. The MCP server for AI
+assistants is in (see above).
 
 ## Credits
 

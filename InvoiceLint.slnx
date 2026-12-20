@@ -6,6 +6,7 @@
     <Project Path="src/InvoiceLint.Api/InvoiceLint.Api.csproj" />
     <Project Path="src/InvoiceLint.Cli/InvoiceLint.Cli.csproj" />
     <Project Path="src/InvoiceLint.Core/InvoiceLint.Core.csproj" />
+    <Project Path="src/InvoiceLint.Mcp/InvoiceLint.Mcp.csproj" />
     <Project Path="src/InvoiceLint.Pdf.PdfPig/InvoiceLint.Pdf.PdfPig.csproj" />
   </Folder>
   <Folder Name="/tests/">
@@ -13,6 +14,7 @@
     <Project Path="tests/InvoiceLint.Cli.Tests/InvoiceLint.Cli.Tests.csproj" />
     <Project Path="tests/InvoiceLint.ConcurrencyProbe/InvoiceLint.ConcurrencyProbe.csproj" />
     <Project Path="tests/InvoiceLint.Core.Tests/InvoiceLint.Core.Tests.csproj" />
+    <Project Path="tests/InvoiceLint.Mcp.Tests/InvoiceLint.Mcp.Tests.csproj" />
     <Project Path="tests/InvoiceLint.Parity/InvoiceLint.Parity.csproj" />
     <Project Path="tests/InvoiceLint.Pdf.Tests/InvoiceLint.Pdf.Tests.csproj" />
     <Project Path="tests/InvoiceLint.StressProbe/InvoiceLint.StressProbe.csproj" />
