@@ -6,6 +6,25 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+### Changed
+
+- **Breaking:** `IPdfAttachmentReader` is lazy (#9). `Open(byte[] pdf, int maxDecodedBytes)`
+  returns `IPdfAttachments`: the file names, and `Read(index)` to decompress one file (null when it
+  is larger than the limit). `PdfAttachment` is removed. The validator picks the invoice by name
+  and reads only that file, so other attachments are never decompressed.
+- A PDF whose invoice or internal streams use a filter other than FlateDecode, whose predictor
+  parameters are invalid, or that has more than 1,000 embedded files gets `PDF_UNREADABLE`.
+
+### Fixed
+
+- A hostile PDF could make the PDF reader allocate far more memory than the PDF's size (#9). The
+  PdfPig reader now decompresses at most `MaxInputBytes` for the PDF's structure and again for the
+  invoice, predictor rows included. In the tests, 256 MiB flate bombs with a 1 MiB limit allocate
+  about 0.3 MB instead of about 1 GB, and predictor parameters that made PdfPig allocate about
+  700 MB are refused before any row is allocated. A bomb as the invoice gives `INPUT_TOO_LARGE`, a
+  bomb in an object stream `PDF_UNREADABLE`, and a large unrelated attachment is never
+  decompressed. What remains grows with the PDF's own size (PdfPig's parsed objects).
+
 ## [0.2.0] - 2026-12-19
 
 ### Added
