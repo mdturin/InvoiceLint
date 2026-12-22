@@ -1,4 +1,5 @@
 using System.ComponentModel.DataAnnotations;
+using Microsoft.Extensions.Options;
 
 namespace InvoiceLint.Api;
 
@@ -10,4 +11,8 @@ public sealed class ApiOptions
     /// <summary>Largest request body accepted, in bytes; larger requests get 413. Default 10 MiB.</summary>
     [Range(1, int.MaxValue - 1)]
     public int MaxInputBytes { get; set; } = 10 * 1024 * 1024;
+
+    /// <summary>Limit per client on <c>POST /validate</c>; off by default.</summary>
+    [ValidateObjectMembers]
+    public RateLimitOptions RateLimit { get; set; } = new();
 }

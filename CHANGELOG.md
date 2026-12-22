@@ -15,6 +15,10 @@ All notable changes to this project are documented here. The format follows
 - The MCP server is published as the .NET tool `Mdturin.InvoiceLint.Mcp` (NuGet package type
   `McpServer`, with `.mcp/server.json`), so clients start it with `dnx Mdturin.InvoiceLint.Mcp --yes` (#24).
   CI and the release test the packed tool through `dnx` (`scripts/mcp-package-test.sh`).
+- HTTP API: optional rate limit per client address on `POST /validate` (#28), off by default
+  (`InvoiceLint:RateLimit:Enabled`, `Burst`, `PerMinute`). Over the limit the API answers `429`
+  problem details with `Retry-After`; `/health` is never limited. `X-Forwarded-For` is only
+  believed from the proxies in `InvoiceLint:RateLimit:TrustedProxies` (ADR 0006).
 
 ## [0.3.0] - 2026-12-20
 

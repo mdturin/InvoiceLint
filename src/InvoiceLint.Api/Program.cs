@@ -18,6 +18,7 @@ builder.Services.AddSingleton(sp => new InvoiceValidator(new InvoiceValidatorOpt
     MaxInputBytes = sp.GetRequiredService<IOptions<ApiOptions>>().Value.MaxInputBytes,
 }));
 builder.Services.AddProblemDetails();
+builder.Services.AddClientRateLimit();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddOptions<KestrelServerOptions>()
@@ -29,8 +30,9 @@ var app = builder.Build();
 
 app.UseExceptionHandler();
 app.UseStatusCodePages();
+app.UseClientRateLimit();
 
-app.MapPost("/validate", ValidateEndpoint.HandleAsync);
+app.MapPost("/validate", ValidateEndpoint.HandleAsync).RequireRateLimiting(ClientRateLimit.Policy);
 // The API always uses the embedded default rule pack (the validator above gets no RulePack option).
 var rulePackVersion = RulePack.LoadDefault().Version;
 app.MapGet("/health", () => Results.Ok(new { Status = "ok", RulePackVersion = rulePackVersion }));

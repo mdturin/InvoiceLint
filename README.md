@@ -172,9 +172,35 @@ build the image yourself with `dotnet publish src/InvoiceLint.Api -t:PublishCont
 | `200` with the result above | the invoice was validated, accepted or not (malformed XML is a finding, as in KoSIT) |
 | `400` problem details | empty body, or the body is not XML (JSON, text, a PDF) |
 | `413` problem details | body larger than `InvoiceLint:MaxInputBytes` (default 10 MiB; env `InvoiceLint__MaxInputBytes`) |
+| `429` problem details with `Retry-After` | the client is over the rate limit (only when it is turned on, see below) |
 
-`GET /health` answers once the rules are compiled at startup. The API has no authentication or
-rate limiting yet; put it behind a gateway before exposing it.
+`GET /health` answers once the rules are compiled at startup. The API has no authentication yet;
+put it behind a gateway if only some callers may use it.
+
+**Rate limit.** Off by default. When it is on, each client address may send `Burst` requests to
+`POST /validate` at once and then `PerMinute` a minute; `/health` is never limited.
+
+| Setting (`InvoiceLint__RateLimit__…`) | Default | Meaning |
+|---|---|---|
+| `Enabled` | `false` | turns the limit on |
+| `Burst` | `10` | requests a client may send at once |
+| `PerMinute` | `30` | requests a minute after that |
+| `TrustedProxies__0`, `__1`, … | none | reverse proxies (IP address or CIDR network) whose `X-Forwarded-For` is believed |
+
+```bash
+# A public instance behind a reverse proxy at 10.0.0.5, with invoices up to 1 MiB
+docker run --rm -p 8080:8080 \
+  -e InvoiceLint__MaxInputBytes=1048576 \
+  -e InvoiceLint__RateLimit__Enabled=true \
+  -e InvoiceLint__RateLimit__TrustedProxies__0=10.0.0.5 \
+  ghcr.io/mdturin/invoicelint
+```
+
+Behind a proxy, set `TrustedProxies`, or all clients share one limit. Use the address the API sees,
+which in Docker can be the network's gateway instead of the proxy's own address. The API does not
+start with the limit on and `ASPNETCORE_FORWARDEDHEADERS_ENABLED=true`, because that believes
+`X-Forwarded-For` from anyone. The limit counts requests, not CPU time, and a 10 MB invoice takes
+seconds, so lower `MaxInputBytes` on a public instance too ([ADR 0006](docs/adr/0006-rate-limiting.md)).
 
 ### MCP server (AI assistants)
 
