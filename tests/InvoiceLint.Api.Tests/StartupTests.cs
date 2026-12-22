@@ -56,4 +56,36 @@ public class StartupTests
         Assert.IsType<OptionsValidationException>(ex);
         Assert.Contains("ASPNETCORE_FORWARDEDHEADERS_ENABLED", ex.Message);
     }
+
+    [Theory]
+    [InlineData("ApiKeys:0", "")] // an environment variable that was never filled in
+    [InlineData("ApiKeys:0", "two words")]
+    [InlineData("ApiKeys:1", "schl\u00fcssel")] // a client cannot send this reliably in a header
+    [InlineData("ApiKeys", "not-a-list")] // the binder would drop it and leave the API open
+    public void InvalidApiKeys_FailAtStartupWithoutShowingTheKey(string key, string value)
+    {
+        using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b
+            .UseSetting("InvoiceLint:ApiKeys:0", "good-key")
+            .UseSetting("InvoiceLint:" + key, value));
+
+        var ex = Record.Exception(() => app.CreateClient());
+
+        Assert.IsType<OptionsValidationException>(ex);
+        Assert.Contains("ApiKeys", ex.Message);
+        Assert.DoesNotContain("good-key", ex.Message);
+        if (value.Length > 0)
+            Assert.DoesNotContain(value, ex.Message);
+    }
+
+    [Fact]
+    public void EmptyApiKeys_FailsAtStartup()
+    {
+        // InvoiceLint__ApiKeys=${KEY} with KEY not set: someone wanted a key, so do not start open.
+        using var app = new WebApplicationFactory<Program>().WithWebHostBuilder(b => b.UseSetting("InvoiceLint:ApiKeys", ""));
+
+        var ex = Record.Exception(() => app.CreateClient());
+
+        Assert.IsType<OptionsValidationException>(ex);
+        Assert.Contains("ApiKeys", ex.Message);
+    }
 }

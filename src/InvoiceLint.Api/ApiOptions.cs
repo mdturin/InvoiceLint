@@ -12,6 +12,11 @@ public sealed class ApiOptions
     [Range(1, int.MaxValue - 1)]
     public int MaxInputBytes { get; set; } = 10 * 1024 * 1024;
 
+    /// <summary>
+    /// Keys that may call <c>POST /validate</c>, sent as <c>X-Api-Key</c>. Empty (the default): no key needed.
+    /// </summary>
+    public string[] ApiKeys { get; set; } = [];
+
     /// <summary>Limit per client on <c>POST /validate</c>; off by default.</summary>
     [ValidateObjectMembers]
     public RateLimitOptions RateLimit { get; set; } = new();
