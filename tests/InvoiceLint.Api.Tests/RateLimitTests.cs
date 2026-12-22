@@ -5,8 +5,6 @@ using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc.Testing;
-using Microsoft.AspNetCore.TestHost;
-using Microsoft.Extensions.DependencyInjection;
 
 namespace InvoiceLint.Api.Tests;
 
@@ -23,19 +21,16 @@ public class RateLimitTests(ApiFactory factory)
     private const string Proxy = "10.0.0.5";
 
     /// <summary>
-    /// The app with the limit on: two requests at once, then one a minute, so nothing refills during a
-    /// test. It borrows the shared app's validator instead of building a second one (#10).
+    /// The app with the limit on: two requests at once, then one a minute, so nothing refills during a test.
     /// </summary>
     private WebApplicationFactory<Program> LimitedApp(params (string Key, string Value)[] settings) =>
-        factory.WithWebHostBuilder(b =>
-        {
-            b.UseSetting("InvoiceLint:RateLimit:Enabled", "true");
-            b.UseSetting("InvoiceLint:RateLimit:Burst", "2");
-            b.UseSetting("InvoiceLint:RateLimit:PerMinute", "1");
-            foreach (var (key, value) in settings)
-                b.UseSetting("InvoiceLint:RateLimit:" + key, value);
-            b.ConfigureTestServices(s => s.AddSingleton(factory.Services.GetRequiredService<InvoiceValidator>()));
-        });
+        factory.WithSettings(
+        [
+            ("RateLimit:Enabled", "true"),
+            ("RateLimit:Burst", "2"),
+            ("RateLimit:PerMinute", "1"),
+            .. settings.Select(s => ("RateLimit:" + s.Key, s.Value)),
+        ]);
 
     private static Task<HttpContext> Send(
         WebApplicationFactory<Program> app, string method, string path, string? remoteIp, string? forwardedFor = null) =>

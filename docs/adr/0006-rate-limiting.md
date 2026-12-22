@@ -27,6 +27,8 @@ while people who run the API on their own network should notice no change.
   address. IPv6 addresses count per /64, because one customer usually gets at least a /64 and could
   use a new address for every request. Requests without an address (a Unix socket) share one bucket,
   unless `TrustedProxies` is set: then `X-Forwarded-For` counts, since such a proxy is on the same machine.
+- **Before the API key check (#29).** Requests with a wrong key count too, so guessing keys is limited.
+  The price: a client with a valid key is limited as well when someone at the same address guesses.
 - **`X-Forwarded-For` only from `TrustedProxies`** (addresses or CIDR networks). The list is read
   from the right and stops at the first address that is not a trusted proxy, so entries a client
   adds itself are ignored, also behind two proxies. ASP.NET Core trusts loopback by default and

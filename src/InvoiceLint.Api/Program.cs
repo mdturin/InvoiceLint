@@ -19,6 +19,7 @@ builder.Services.AddSingleton(sp => new InvoiceValidator(new InvoiceValidatorOpt
 }));
 builder.Services.AddProblemDetails();
 builder.Services.AddClientRateLimit();
+builder.Services.AddApiKeyCheck();
 builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 builder.Services.AddOptions<KestrelServerOptions>()
@@ -32,7 +33,10 @@ app.UseExceptionHandler();
 app.UseStatusCodePages();
 app.UseClientRateLimit();
 
-app.MapPost("/validate", ValidateEndpoint.HandleAsync).RequireRateLimiting(ClientRateLimit.Policy);
+// The limit is middleware and the key check an endpoint filter, so wrong keys count against the limit.
+app.MapPost("/validate", ValidateEndpoint.HandleAsync)
+    .RequireRateLimiting(ClientRateLimit.Policy)
+    .RequireApiKey(app);
 // The API always uses the embedded default rule pack (the validator above gets no RulePack option).
 var rulePackVersion = RulePack.LoadDefault().Version;
 app.MapGet("/health", () => Results.Ok(new { Status = "ok", RulePackVersion = rulePackVersion }));

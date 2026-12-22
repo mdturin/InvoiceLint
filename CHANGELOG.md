@@ -19,6 +19,9 @@ All notable changes to this project are documented here. The format follows
   (`InvoiceLint:RateLimit:Enabled`, `Burst`, `PerMinute`). Over the limit the API answers `429`
   problem details with `Retry-After`; `/health` is never limited. `X-Forwarded-For` is only
   believed from the proxies in `InvoiceLint:RateLimit:TrustedProxies` (ADR 0006).
+- HTTP API: optional API keys (#29). With one or more keys in `InvoiceLint:ApiKeys`,
+  `POST /validate` answers `401` problem details unless the `X-Api-Key` header has one of them;
+  `/health` stays open. Without keys the API is open as before and logs a warning at startup.
 
 ## [0.3.0] - 2026-12-20
 

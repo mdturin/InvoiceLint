@@ -171,14 +171,29 @@ build the image yourself with `dotnet publish src/InvoiceLint.Api -t:PublishCont
 |---|---|
 | `200` with the result above | the invoice was validated, accepted or not (malformed XML is a finding, as in KoSIT) |
 | `400` problem details | empty body, or the body is not XML (JSON, text, a PDF) |
+| `401` problem details | the `X-Api-Key` header is missing or wrong (only when keys are set, see below) |
 | `413` problem details | body larger than `InvoiceLint:MaxInputBytes` (default 10 MiB; env `InvoiceLint__MaxInputBytes`) |
 | `429` problem details with `Retry-After` | the client is over the rate limit (only when it is turned on, see below) |
 
-`GET /health` answers once the rules are compiled at startup. The API has no authentication yet;
-put it behind a gateway if only some callers may use it.
+`GET /health` answers once the rules are compiled at startup. It needs no key and is never limited.
+
+**API keys.** Without keys, anyone who can reach the API can use it, and the startup log says so.
+Set one or more keys, and `POST /validate` needs one of them in the `X-Api-Key` header:
+
+```bash
+export INVOICELINT_KEY="$(openssl rand -hex 32)"
+docker run --rm -p 8080:8080 -e InvoiceLint__ApiKeys__0="$INVOICELINT_KEY" ghcr.io/mdturin/invoicelint
+
+curl -X POST http://localhost:8080/validate -H "X-Api-Key: $INVOICELINT_KEY" \
+     -H "Content-Type: application/xml" --data-binary @samples/demo-invoice.xml
+```
+
+Keys are read at startup. To change one, add the new key as `InvoiceLint__ApiKeys__1` and restart;
+both work while you move the clients over, then remove the old one and restart. The key is sent as
+it is, so use HTTPS (a reverse proxy) outside a private network.
 
 **Rate limit.** Off by default. When it is on, each client address may send `Burst` requests to
-`POST /validate` at once and then `PerMinute` a minute; `/health` is never limited.
+`POST /validate` at once and then `PerMinute` a minute. Requests with a wrong API key count too.
 
 | Setting (`InvoiceLint__RateLimit__…`) | Default | Meaning |
 |---|---|---|
