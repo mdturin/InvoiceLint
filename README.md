@@ -335,6 +335,7 @@ dotnet test --solution InvoiceLint.slnx    # unit, CLI and parity tests
 UBL Invoice, UBL CreditNote and CII, plus the extension and CVD scenarios KoSIT defines.
 **v0.2** adds ZUGFeRD / Factur-X PDF input (the embedded XML is validated), an HTTP API and its container image.
 **v0.3** hardens PDF input: decompression is bounded by `MaxInputBytes`, deeply nested PDFs cannot crash the process, and a PDF that needs a password gets a clear finding.
+**v0.4** adds an MCP server for AI assistants (on NuGet, started with `dnx`), and an optional rate limit and API keys for the HTTP API.
 
 Not yet:
 

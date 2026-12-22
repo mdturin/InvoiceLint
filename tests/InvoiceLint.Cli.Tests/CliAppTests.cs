@@ -132,7 +132,7 @@ public class CliAppTests
         var (exit, output, _) = await Run("--version");
 
         Assert.Equal(0, exit);
-        Assert.Contains("0.3.0", output);
+        Assert.Contains("0.4.0", output);
         Assert.Contains("xrechnung-3.0.2-2026-08-31", output);
     }
 
